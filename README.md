@@ -1,51 +1,110 @@
 # opm-geochemistry
 Geochemical module tailored to porous media applications.
 
-## Contains
-The opm-geochemistry module includes:
-- Interface to OPM Flow simulator
-- Standalone geochemical equilibrium solver
-- Standalone 1D reactive transport solver
+The module calculates how the composition of the water in a porous rock changes as it reacts with minerals, surfaces and
+gas. It can be used for pure equilibrium calculations, for 1D reactive transport, e.g., core floods, and for
+reservoir simulations when coupled to the [OPM Flow](https://opm-project.org/) simulator.
+
+The geochemistry solver includes:
+- Speciation of aqueous solutions, including pH and charge balance
+- Precipitation and dissolution of minerals, at equilibrium or with reaction rates
+- Ion exchange
+- Surface complexation
+- Equilibrium with a gas phase
+
+Equilibrium constants are calculated at the given temperature and pressure from a
+[thermodynamic database](#database), which can be extended with user-defined species.
 
 ## Build instructions
-opm-geochemistry depend on:
+The module can be built in two ways:
+
+- [OPM Flow](#opm-flow): builds the OPM Flow simulators with geochemistry, and `GeoChemX`. Requires the OPM modules.
+- [GeoChemX](#geochemx): builds only the standalone solvers. Does not require any OPM modules.
+
+Both need CMake 3.23 or newer. Small third-party libraries (e.g., cereal and nlohmann_json) are downloaded by CMake if
+they are not found on the system.
+
+### OPM Flow
+This build requires a C++20 compiler and the following OPM modules:
 
 - [opm-common](https://github.com/OPM/opm-common)
 - [opm-grid](https://github.com/OPM/opm-grid)
 - [opm-simulators](https://github.com/OPM/opm-simulators)
 
-Follow the [build instructions on the OPM home page](https://opm-project.org/?page_id=36).
-
-After the prerequisits are in place, build the opm-geochemistry module by running:
+First, install the [OPM prerequisites](https://opm-project.org/?page_id=239) and
+[build the OPM modules from source](https://opm-project.org/?page_id=231), in the order listed above. Then, from the
+`opm-geochemistry` folder, run:
 ```shell
-mkdir build/
-cd build/
+mkdir build
+cd build
 cmake ..
 make
 ```
 
-## Code documentation
-To build the in-code documentation, [Doxygen](https://www.doxygen.nl/index.html) must be installed. Build documentation
-with `make doc`. In the build folder, the code documentation will be located at `docs/doxygen` in html, latex and xml
-format.
+CMake finds the OPM modules automatically if they are located next to `opm-geochemistry` and use the same build folder
+name. Otherwise, give the paths to their build folders with `-DCMAKE_PREFIX_PATH="<path1>;<path2>;<path3>"`.
 
-## OPM Flow interface
-The executables starting with the name `flow_` are OPM Flow simulators with interface to geochemistry solver.
+The simulators `flow_onephase_geochemistry` and `flow_blackoil_geochemistry` are located in `build/bin/`, and `GeoChemX`
+in `build/`.
 
-See [tutorials section](#tutorials) for usage.
+### GeoChemX
+This build requires a C++17 compiler. From the `opm-geochemistry` folder, run:
+```shell
+mkdir build-standalone
+cd build-standalone
+cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_STANDALONE=ON -DENABLE_OPM_INTEGRATION=OFF ..
+make
+```
 
-## GeoChemX
-The executable `GeoChemX` has two sub-programs `EQSOLVER` and `TRANSPORT` which invokes the equilibrium and 1D reactive
-transport solvers, respectively. Both sub-programs require an input file as the only command-line argument. Example of
-usage for both programs:
+`GeoChemX` is located in `build-standalone/`.
+
+On Windows, `BUILD_STANDALONE=ON` and `ENABLE_OPM_INTEGRATION=OFF` are the default settings.
+
+Optionally, the `TRANSPORT` solver can write time series to [NetCDF](https://www.unidata.ucar.edu/software/netcdf/)
+files, which can be read using, e.g., the [xarray](https://docs.xarray.dev/en/stable/) Python package. This requires the
+NetCDF C++ library, which is only used in the standalone build. Turn on the output with `WriteNetCDF` in the input file.
+
+## Usage
+The examples below assume that the folders with the executables are in your `PATH`. Otherwise, give the full path to the
+executable, e.g., `build/bin/flow_onephase_geochemistry`.
+
+### Running OPM Flow
+Two OPM Flow simulators are coupled to the geochemistry solver:
+
+- `flow_onephase_geochemistry`: single-phase water flow
+- `flow_blackoil_geochemistry`: black-oil flow
+
+In each time step, the flow equations are solved first. Then, the species are transported with the water phase, and the
+geochemical equilibrium is calculated in each grid cell.
+
+Example of usage:
+```shell
+flow_onephase_geochemistry --enable-opm-rst-file=true <deck>.DATA
+```
+Here, `--enable-opm-rst-file=true` is needed to write the geochemistry results for visualization. The solver for the
+species transport is selected with `--geochemistry-transport-solver`:
+
+- `reorder` (default): implicit, solved cell by cell in the order of the flow
+- `istl`: implicit, solved with a linear solver from Dune-ISTL
+- `explicit`: explicit, with substeps to keep the time steps stable
+
+See the [tutorials section](#tutorials) for how to set up the decks, and for complete examples.
+
+### Running GeoChemX
+The executable `GeoChemX` has three sub-programs:
+
+- `EQSOLVER`: geochemical equilibrium solver
+- `TRANSPORT`: 1D reactive transport solver
+- `THERMOTABLE`: prints tables of thermodynamic properties
+
+All sub-programs require an input file as the only command-line argument. Example of usage:
 ```shell
 GeoChemX EQSOLVER <input-file>
-```
-```shell
 GeoChemX TRANSPORT <input-file>
+GeoChemX THERMOTABLE <input-file>
 ```
 
-See [tutorials section](#tutorials) for usage.
+See the [tutorials section](#tutorials) for examples.
 
 ## Python
 A Python wrapper for `GeoChemX` can be found in [pyGeoChem](pyGeoChem). Follow this [README](pyGeoChem/README.md) to
@@ -60,21 +119,30 @@ Tutorials can be found here:
 - [HTML version](https://opm.github.io/opm-geochemistry/)
 - [Notebook/Markdown version](./docs/tutorials/README.md)
 
-## Optional dependencies
-For the `TRANSPORT` solver, it is possible to write time series files with the
-[NetCDF](https://www.unidata.ucar.edu/software/netcdf/) software. NetCDF files can be read using, e.g., the
-[xarray](https://docs.xarray.dev/en/stable/) Python package.
-
 ## Database
 The thermodynamic database that is used in this module is the `slop07.dat` database [[1]](#1), which is distributed
 under the [CC BY 4.0](database/LICENSE_slop07.txt) license.
 
+## Code documentation
+To build the in-code documentation, [Doxygen](https://www.doxygen.nl/index.html) must be installed. Build the
+documentation with `make doc`, which is only available in the [OPM Flow build](#opm-flow). In the build folder, the
+HTML documentation will be located at `doc/doxygen`.
+
 ## Tests
-Unit tests for the core geochemistry code is located in [tests/tests_using_catch2](./tests/tests_using_catch2/), which
-use [Catch2 v2](https://github.com/catchorg/Catch2) and [ApprovalTests](https://approvaltests.com/). To build and run
-tests, use [CTest](https://cmake.org/cmake/help/book/mastering-cmake/chapter/Testing%20With%20CMake%20and%20CTest.html)
-facilities (standard in most IDEs). Alternatively, set CMake option `ENABLE_TESTS=ON`, build `make catch2_tests`,
-navigate to the `catch2_run_dir/` folder, and run `catch2_tests` executable.
+Unit tests for the core geochemistry code are located in [tests/tests_using_catch2](./tests/tests_using_catch2/), and
+use [Catch2 v2](https://github.com/catchorg/Catch2) and [ApprovalTests](https://approvaltests.com/). The tests are
+enabled by default, and can be disabled with the CMake option `BUILD_TESTING=OFF`. To build and run the tests with
+[CTest](https://cmake.org/cmake/help/book/mastering-cmake/chapter/Testing%20With%20CMake%20and%20CTest.html), run the
+following from the build folder:
+```shell
+make catch2_tests
+ctest -R run_catch2_tests
+```
+Alternatively, run the `catch2_tests` executable directly from the `bin/catch2_run_dir/` folder:
+```shell
+cd bin/catch2_run_dir
+../../tests/tests_using_catch2/catch2_tests
+```
 
 ## Papers using `GeoChemX`
 - A. Hiorth, L. Cathles and M. Madland. The Impact of Pore Water Chemistry on Carbonate Surface Charge and Oil
