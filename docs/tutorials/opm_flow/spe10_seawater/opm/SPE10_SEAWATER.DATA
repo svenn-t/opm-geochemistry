@@ -1,0 +1,196 @@
+-- Seawater injection in layers 36-45 of SPE10 model 2 (Christie and Blunt, 2001).
+-- Run prepare_case.py first to write GRID.INC.
+
+----------
+RUNSPEC
+----------
+
+TITLE
+    SPE10 model 2 layers 36-45, seawater injection
+
+DIMENS
+    60 220 10 /
+
+WATER
+
+METRIC
+
+START
+    01 JAN 2026 /
+
+EQLDIMS
+/
+
+TABDIMS
+/
+
+WELLDIMS
+    5 10 2 5 /
+
+GEOCHEM
+    1* 1e-7 1e-8 CHARGE /
+
+UNIFIN
+UNIFOUT
+
+----------
+GRID
+----------
+
+INIT
+
+INCLUDE
+    'GRID.INC' /
+
+MINPV
+    1.0e-3 /
+
+----------
+PROPS
+----------
+
+DENSITY
+    800.0 1000.0 1.0 /
+
+PVTW
+    413.7 1.01 4.35e-5 0.3 0.0 /
+
+ROCK
+    413.7 1.45e-5 /
+
+SPECIES
+    NA K CA MG BA SR CL SO4 HCO3 H /
+
+-- Calcite and barite
+MINERAL
+    CAL BRT /
+
+IONEX
+    X /
+
+----------
+SOLUTION
+----------
+
+EQUIL
+    3678.936 413.7 3000.0 0.0 3000.0 0.0 /
+
+RTEMP
+    90.0 /
+
+-- Formation water, mol/L
+SBLKNA
+    132000*0.45 /
+SBLKK
+    132000*0.005 /
+SBLKCA
+    132000*0.02 /
+SBLKMG
+    132000*0.004 /
+SBLKBA
+    132000*0.0005 /
+SBLKSR
+    132000*0.001 /
+SBLKCL
+    132000*0.502 /
+SBLKSO4
+    132000*0 /
+SBLKHCO3
+    132000*0.004 /
+SBLKH
+    132000*1.0 /
+
+-- MBLKCAL and IBLKX
+INCLUDE
+    'CALCITE_IONEX.INC' /
+
+MBLKBRT
+    132000*0.0 /
+
+RPTRST
+    BASIC=2 /
+
+----------
+SUMMARY
+----------
+
+FPR
+FWIR
+FWPR
+
+WBHP
+/
+WWIR
+/
+WWPR
+/
+
+WTPCNA
+/
+WTPCK
+/
+WTPCCA
+/
+WTPCMG
+/
+WTPCBA
+/
+WTPCSR
+/
+WTPCCL
+/
+WTPCSO4
+/
+WTPCHCO3
+/
+
+----------
+SCHEDULE
+----------
+
+RPTRST
+    BASIC=2 /
+
+WELSPECS
+    INJ  INJ   30 110 1* WATER /
+    P1   PROD   1   1 1* WATER /
+    P2   PROD  60   1 1* WATER /
+    P3   PROD  60 220 1* WATER /
+    P4   PROD   1 220 1* WATER /
+/
+
+COMPDAT
+    INJ  2* 1 10 OPEN 2* 0.1524 /
+    P1   2* 1 10 OPEN 2* 0.1524 /
+    P2   2* 1 10 OPEN 2* 0.1524 /
+    P3   2* 1 10 OPEN 2* 0.1524 /
+    P4   2* 1 10 OPEN 2* 0.1524 /
+/
+
+WCONINJE
+    INJ WATER OPEN RATE 300.0 1* 689.5 /
+/
+
+WCONPROD
+    P1 OPEN BHP 5* 275.8 /
+    P2 OPEN BHP 5* 275.8 /
+    P3 OPEN BHP 5* 275.8 /
+    P4 OPEN BHP 5* 275.8 /
+/
+
+-- Seawater, mol/L
+WSPECIES
+    INJ NA   0.47 /
+    INJ K    0.0102 /
+    INJ CA   0.0103 /
+    INJ MG   0.053 /
+    INJ SR   9e-05 /
+    INJ CL   0.54828 /
+    INJ SO4  0.0282 /
+    INJ HCO3 0.0023 /
+/
+
+TSTEP
+    100*10.0 /
+
+END

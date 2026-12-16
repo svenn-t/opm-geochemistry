@@ -32,3 +32,10 @@ running OPM Flow decks:
 - [PHREEQC Example 11](./opm_flow/phreeqc_ex_11/PHREEQC_ex_11.md)
 - [Mineral reactions](./opm_flow/mineral_interaction/magnesite_calcite_example.md)
 - [Adsorption of sulphate and cation exchange in core](./opm_flow/adsorption/transportII.md)
+
+## 3D field examples
+
+The following tutorials use the coupled OPM Flow-geochemistry simulator on 3D field cases, with a walkthrough of the setup
+and a presentation of the results:
+
+- [Seawater injection in a channelized reservoir](./opm_flow/spe10_seawater/spe10_seawater.md)

@@ -1,0 +1,743 @@
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="generator" content="DocOnce: https://github.com/doconce/doconce/" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Seawater Injection in a Channelized Reservoir">
+<title>Seawater Injection in a Channelized Reservoir</title>
+<!-- Bootstrap style: bootswatch_readable -->
+<!-- doconce format html main_transportII.do.txt --html_style=bootswatch_readable --html_output=transportII-readable --html_code_style=inherit -->
+<link href="https://netdna.bootstrapcdn.com/bootswatch/3.1.1/readable/bootstrap.min.css" rel="stylesheet">
+<!-- not necessary
+<link href="https://netdna.bootstrapcdn.com/font-awesome/4.0.3/css/font-awesome.css" rel="stylesheet">
+-->
+<style type="text/css">
+/* Let inline verbatim have the same color as the surroundings */
+code { color: inherit; background-color: transparent; }
+/* Add scrollbar to dropdown menus in bootstrap navigation bar */
+.dropdown-menu {
+   height: auto;
+   max-height: 400px;
+   overflow-x: hidden;
+}
+/* Adds an invisible element before each target to offset for the navigation
+   bar */
+.anchor::before {
+  content:"";
+  display:block;
+  height:64px;      /* fixed header height for style bootswatch_readable */
+  margin:-64px 0 0; /* negative fixed header height */
+}
+</style>
+</head>
+
+<body>
+<!-- Bootstrap navigation bar -->
+<div class="navbar navbar-default navbar-fixed-top">
+  <div class="navbar-header">
+    <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-responsive-collapse">
+      <span class="icon-bar"></span>
+      <span class="icon-bar"></span>
+      <span class="icon-bar"></span>
+    </button>
+    <a class="navbar-brand" href="spe10_seawater.html">Seawater Injection in a Channelized Reservoir</a>
+  </div>
+  <div class="navbar-collapse collapse navbar-responsive-collapse">
+    <ul class="nav navbar-nav navbar-right">
+      <li class="dropdown">
+        <a href="#" class="dropdown-toggle" data-toggle="dropdown">Contents <b class="caret"></b></a>
+        <ul class="dropdown-menu">
+<li><a href="#table_of_contents" style="font-size: 80%;"><b>Table of contents</b></a></li>
+<li><a href="#introduction" style="font-size: 80%;"><b>Introduction</b></a></li>
+<li><a href="#part-1-setting-up-and-running-the-case" style="font-size: 80%;"><b>Part 1: Setting up and running the case</b></a></li>
+<li><a href="#step-1-prepare-the-input-files" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 1: Prepare the input files</a></li>
+<li><a href="#step-2-define-the-chemistry" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 2: Define the chemistry</a></li>
+<li><a href="#step-3-set-the-initial-state" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 3: Set the initial state</a></li>
+<li><a href="#step-4-inject-seawater" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 4: Inject seawater</a></li>
+<li><a href="#step-5-run-the-simulation" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 5: Run the simulation</a></li>
+<li><a href="#step-6-check-the-run" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 6: Check the run</a></li>
+<li><a href="#part-2-results" style="font-size: 80%;"><b>Part 2: Results</b></a></li>
+<li><a href="#viewing-the-results" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Viewing the results</a></li>
+<li><a href="#seawater-and-barite-fronts" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Seawater and barite fronts</a></li>
+<li><a href="#produced-water" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Produced water</a></li>
+<li><a href="#cation-exchange" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Cation exchange</a></li>
+<li><a href="#transport-solvers" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Transport solvers</a></li>
+<li><a href="#how-long-can-the-time-steps-be" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;How long can the time steps be?</a></li>
+<li><a href="#what-is-not-included" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;What is not included</a></li>
+<li><a href="#try-it-yourself" style="font-size: 80%;"><b>Try it yourself</b></a></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</div> <!-- end of navigation bar -->
+<div class="container">
+<p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p> <!-- add vertical space -->
+<div class="jumbotron">
+<center>
+<h1>Seawater Injection in a Channelized Reservoir</h1>
+</center>
+</div> <!-- end jumbotron -->
+<h1 id="table_of_contents">Table of contents</h1>
+<div class="toc">
+<p><a href="#introduction">Introduction</a></p>
+<p><a href="#part-1-setting-up-and-running-the-case">Part 1: Setting up and running the case</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-1-prepare-the-input-files">Step 1: Prepare the input files</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-2-define-the-chemistry">Step 2: Define the chemistry</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-3-set-the-initial-state">Step 3: Set the initial state</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-4-inject-seawater">Step 4: Inject seawater</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-5-run-the-simulation">Step 5: Run the simulation</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-6-check-the-run">Step 6: Check the run</a></p>
+<p><a href="#part-2-results">Part 2: Results</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#viewing-the-results">Viewing the results</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#seawater-and-barite-fronts">Seawater and barite fronts</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#produced-water">Produced water</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#cation-exchange">Cation exchange</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#transport-solvers">Transport solvers</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#how-long-can-the-time-steps-be">How long can the time steps be?</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#what-is-not-included">What is not included</a></p>
+<p><a href="#try-it-yourself">Try it yourself</a></p>
+</div>
+<br>
+<h1 id="introduction" class="anchor">Introduction</h1>
+<p>This tutorial shows how to set up and run a 3D field case with
+geochemistry in OPM Flow. Seawater is injected into ten layers of <a
+href="https://www.spe.org/web/csp/datasets/set02.htm">SPE10 model 2</a>,
+a benchmark from the Tenth SPE Comparative Solution Project (<a
+href="https://doi.org/10.2118/72469-PA">Christie and Blunt, 2001</a>).
+The reservoir is channelized, with large contrasts in permeability.</p>
+<p>The reservoir is initially filled with formation water, in
+equilibrium with calcite and an ion exchanger. The channel sand has less
+calcite and fewer exchange sites than the rock around it. Seawater is
+injected in a well in the center for 1000 days, and water is produced
+from a well in each corner. The flow is single phase, so the case shows
+the transport and the chemistry without the effects of oil or gas.</p>
+<p>Three processes take place when the seawater enters the
+reservoir:</p>
+<ul>
+<li><strong>Precipitation</strong>: sulphate in the seawater meets
+barium in the formation water and forms barite, a common type of
+scale.</li>
+<li><strong>Cation exchange</strong>: the cations in the two waters
+compete for the sites of the ion exchanger, which delays some of
+them.</li>
+<li><strong>Calcite reactions</strong>: calcite dissolves or
+precipitates to stay in equilibrium with the water, and buffers the
+pH.</li>
+</ul>
+<p>The case is a modified version of SPE10, and this is not the
+benchmark study as it was given. We only use ten of the 85 layers, and
+inject seawater in a reservoir filled with water, while the original
+study is a waterflood of an oil reservoir used to compare upscaling
+methods. The results can therefore not be compared with published SPE10
+results.</p>
+<p>The tutorial has two parts:</p>
+<ul>
+<li><a href="#part-1-setting-up-and-running-the-case">Part 1</a> is a
+walkthrough of how to prepare, run and check an OPM Flow deck with
+geochemistry.</li>
+<li><a href="#part-2-results">Part 2</a> shows the results: fronts in
+3D, scale formation, cation exchange and the performance of the
+transport solvers.</li>
+</ul>
+<div class="alert alert-block alert-success alert-text-normal"><b>Note</b>
+<p>New to the geochemistry keywords? The
+tutorials <a href="../phreeqc_ex_11/PHREEQC_ex_11.html">PHREEQC example
+11</a> (ion exchange) and <a
+href="../mineral_interaction/magnesite_calcite_example.html">Mineral
+reactions</a> introduce them in 1D.</p>
+</div>
+<center>
+<hr class="figure">
+<p class="caption">Figure 1: Cells with more than half seawater (left) and cells with barite
+(right).</p>
+<p><img src="./figures/seawater_barite_3d.gif" alt="seawater_barite_3d" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<center>
+<hr class="figure">
+<p class="caption">Figure 2: The reservoir and the wells, colored by horizontal permeability:
+the whole model (left), only the channel sand in the top three layers
+(middle), and the model without the top five layers (right). The
+vertical direction is exaggerated 15 times.</p>
+<p><img src="./figures/spe10_setup.png" alt="setup" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<p>The reservoir has winding channels with high permeability in a
+background that is almost tight. The channels are few and narrow in the
+top layer, and wider and better connected further down. They control
+where the seawater goes.</p>
+<table class="dotable table-striped table-hover table-condensed">
+<thead>
+<tr class="header">
+<th>Property</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Grid</td>
+<td>SPE10 model 2, layers 36-45 (Upper Ness): 60 x 220 x 10 cells, about
+125 000 active</td>
+</tr>
+<tr class="even">
+<td>Size</td>
+<td>366 m x 671 m x 6 m</td>
+</tr>
+<tr class="odd">
+<td>Permeability</td>
+<td>about 10<sup>-3</sup> to 2 x 10<sup>4</sup> mD</td>
+</tr>
+<tr class="even">
+<td>Flow</td>
+<td>single phase water at 90 °C</td>
+</tr>
+<tr class="odd">
+<td>Wells</td>
+<td>one injector in the center, one producer in each corner</td>
+</tr>
+<tr class="even">
+<td>Injection</td>
+<td>300 m<sup>3</sup>/day of seawater for 1000 days, about 1.5 pore
+volumes</td>
+</tr>
+<tr class="odd">
+<td>Chemistry</td>
+<td>10 species, 2 minerals and 1 ion exchanger</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>The two waters have the following compositions, in mol/L:</p>
+<table class="dotable table-striped table-hover table-condensed">
+<thead>
+<tr class="header">
+<th>Species</th>
+<th>Formation water</th>
+<th>Seawater</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>NA</code> (Na<sup>+</sup>)</td>
+<td>0.45</td>
+<td>0.47</td>
+</tr>
+<tr class="even">
+<td><code>K</code> (K<sup>+</sup>)</td>
+<td>0.005</td>
+<td>0.0102</td>
+</tr>
+<tr class="odd">
+<td><code>CA</code> (Ca<sup>2+</sup>)</td>
+<td>0.02</td>
+<td>0.0103</td>
+</tr>
+<tr class="even">
+<td><code>MG</code> (Mg<sup>2+</sup>)</td>
+<td>0.004</td>
+<td>0.053</td>
+</tr>
+<tr class="odd">
+<td><code>BA</code> (Ba<sup>2+</sup>)</td>
+<td>0.0005</td>
+<td>0</td>
+</tr>
+<tr class="even">
+<td><code>SR</code> (Sr<sup>2+</sup>)</td>
+<td>0.001</td>
+<td>0.00009</td>
+</tr>
+<tr class="odd">
+<td><code>CL</code> (Cl<sup>-</sup>)</td>
+<td>0.502</td>
+<td>0.54828</td>
+</tr>
+<tr class="even">
+<td><code>SO4</code> (SO<sub>4</sub><sup>2-</sup>)</td>
+<td>0</td>
+<td>0.0282</td>
+</tr>
+<tr class="odd">
+<td><code>HCO3</code> (HCO<sub>3</sub><sup>-</sup>)</td>
+<td>0.004</td>
+<td>0.0023</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>Barium is only found in the formation water and sulphate only in the
+seawater. Barite (BaSO<sub>4</sub>) can therefore only form where the
+two waters mix.</p>
+<div class="alert alert-block alert-success alert-text-normal"><b>Note</b>
+<p>The grid and the petrophysics are from SPE10.
+The water compositions and the amounts of calcite and ion exchanger are
+illustrative values chosen for this tutorial, and do not describe a
+specific field.</p>
+</div>
+<h1 id="part-1-setting-up-and-running-the-case" class="anchor">Part 1: Setting up and running the case</h1>
+<h2 id="step-1-prepare-the-input-files" class="anchor">Step 1: Prepare the input files</h2>
+<p>The grid properties are taken from the SPE10 files in <a
+href="https://github.com/OPM/opm-data">opm-data</a>. They are too large
+to be a part of this tutorial, so the include file <code>GRID.INC</code>
+is written by the Python script <a
+href="./opm/prepare_case.py">prepare_case.py</a>:</p>
+<pre class="bash"><code>git clone https://github.com/OPM/opm-data.git
+python prepare_case.py opm-data/spe10model2</code></pre>
+<p><code>GRID.INC</code> has the cell sizes, porosity and permeability
+of layers 36-45, and is written next to the script, where the <a
+href="./opm/SPE10_SEAWATER.DATA">deck</a> is. The second include file,
+<a href="./opm/CALCITE_IONEX.INC">CALCITE_IONEX.INC</a>, has the amounts
+of calcite and ion exchanger in each cell, and is a part of this
+tutorial.</p>
+<h2 id="step-2-define-the-chemistry" class="anchor">Step 2: Define the chemistry</h2>
+<p>We only point out the keywords for the reactive transport here, and
+refer to the <a href="https://opm-project.org/?page_id=955">OPM Flow
+manual</a> for the other keywords in the <a
+href="./opm/SPE10_SEAWATER.DATA">full deck</a>.</p>
+<p>Geochemistry is activated with <code>GEOCHEM</code> in the
+<code>RUNSPEC</code> section:</p>
+<pre><code>RUNSPEC
+
+[...]
+
+GEOCHEM
+    1* 1e-7 1e-8 CHARGE    /</code></pre>
+<p>The first item is a JSON file with additional input to the
+geochemistry solver, which is not needed here. The second and third
+items are the material balance and pH convergence tolerances. With
+<code>CHARGE</code>, the pH is calculated from charge balance.</p>
+<p>The species, minerals and ion exchanger are defined in the
+<code>PROPS</code> section:</p>
+<pre><code>PROPS
+
+[...]
+
+SPECIES
+    NA K CA MG BA SR CL SO4 HCO3 H    /
+
+MINERAL
+    CAL BRT    /
+
+IONEX
+    X    /</code></pre>
+<p>The minerals are given by their nicknames, <code>CAL</code> for
+calcite and <code>BRT</code> for barite. Lists of what can be used are
+found in the appendices of two of the geochemistry solver tutorials:</p>
+<ul>
+<li><code>SPECIES</code>: <a
+href="../../geochemx/solution/html/solution-readable.html#sec:basis_species">list of
+basis species</a></li>
+<li><code>MINERAL</code>: <a
+href="../../geochemx/equilibrium_phases/html/equilibrium_phases-readable.html#appendix-minerals-and-gasses-included">list
+of minerals</a></li>
+</ul>
+<div class="alert alert-block alert-success alert-text-normal"><b>Note</b>
+<p>Since the pH is calculated from charge
+balance, any charge imbalance in the input ends up in the pH. Check that
+the positive and negative charges in each water sum to (nearly) the same
+value before running. Here, the chloride concentrations are adjusted to
+balance the two waters.</p>
+</div>
+<h2 id="step-3-set-the-initial-state" class="anchor">Step 3: Set the initial state</h2>
+<p>The formation water is the same in all cells, and is given with
+<code>SBLK&lt;name&gt;</code> for each species in the
+<code>SOLUTION</code> section:</p>
+<pre><code>SOLUTION
+
+[...]
+
+SBLKNA
+    132000*0.45    /
+SBLKBA
+    132000*0.0005    /
+
+[...]</code></pre>
+<p>The rock is not the same everywhere. Cells with a horizontal
+permeability above 10 mD are defined as channel sand and the rest as
+background, with different amounts of calcite and ion exchanger:</p>
+<table class="dotable table-striped table-hover table-condensed">
+<thead>
+<tr class="header">
+<th></th>
+<th>Channel sand</th>
+<th>Background</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Share of the pore volume</td>
+<td>66 %</td>
+<td>34 %</td>
+</tr>
+<tr class="even">
+<td>Calcite, <code>MBLKCAL</code> (weight fraction of the rock)</td>
+<td>0.005</td>
+<td>0.03</td>
+</tr>
+<tr class="odd">
+<td>Ion exchanger, <code>IBLKX</code> (mol/L pore volume)</td>
+<td>0.05</td>
+<td>0.2</td>
+</tr>
+</tbody>
+</table>
+<br>
+<center>
+<hr class="figure">
+<p class="caption">Figure 3: The rock types in the top, middle and bottom part of the model,
+seen from above. Inactive cells have almost no pore volume.</p>
+<p><img src="./figures/rock_types.png" alt="rock_types" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<p><code>CALCITE_IONEX.INC</code> has one value per cell for these two
+keywords. There is no barite initially:</p>
+<pre><code>INCLUDE
+    &#39;CALCITE_IONEX.INC&#39;    /
+
+MBLKBRT
+    132000*0.0    /</code></pre>
+<p>The simulator equilibrates the water with the minerals and the
+exchanger before the first time step. The water at the start of the
+simulation is therefore not exactly the one given in the deck. Here, the
+pH is about 6.4 after this step, and the calcium and bicarbonate
+concentrations are slightly lower than the input. The output at day 0 is
+written before this step, and shows the input values and a pH of 7.</p>
+<h2 id="step-4-inject-seawater" class="anchor">Step 4: Inject seawater</h2>
+<p>Wells are defined with the standard keywords, and the composition of
+the injected water with <code>WSPECIES</code>:</p>
+<pre><code>SCHEDULE
+
+[...]
+
+WSPECIES
+    INJ NA   0.47     /
+    INJ K    0.0102   /
+    INJ CA   0.0103   /
+    INJ MG   0.053    /
+    INJ SR   9e-05    /
+    INJ CL   0.54828  /
+    INJ SO4  0.0282   /
+    INJ HCO3 0.0023   /
+/
+
+TSTEP
+    100*10.0    /</code></pre>
+<p>Species that are not listed, here barium, are not injected.</p>
+<p>To follow the produced water over time, the concentrations in the
+wells are requested in the <code>SUMMARY</code> section with
+<code>WTPC&lt;name&gt;</code>:</p>
+<pre><code>SUMMARY
+
+[...]
+
+WTPCBA
+/
+WTPCSO4
+/</code></pre>
+<h2 id="step-5-run-the-simulation" class="anchor">Step 5: Run the simulation</h2>
+<p>The case is run in parallel, where <code>&lt;N&gt;</code> is the
+number of processes, for example 4 as in the runs shown in Part 2:</p>
+<pre class="bash"><code>mpirun -np &lt;N&gt; flow_onephase_geochemistry --enable-opm-rst-file=true SPE10_SEAWATER.DATA</code></pre>
+<div class="alert alert-block alert-success alert-text-normal"><b>Note</b>
+<p>The command assumes that the folder with
+<code>flow_onephase_geochemistry</code> is in your <code>PATH</code>.
+Otherwise, use the full path to the binary, which is in the
+<code>bin</code> folder of the opm-geochemistry build folder, for
+example
+<code>/path/to/opm-geochemistry/build/bin/flow_onephase_geochemistry</code>.</p>
+</div>
+<p>The species and minerals are only written to the restart file with
+<code>--enable-opm-rst-file=true</code>.</p>
+<p>The solver for the reactive transport can be chosen with
+<code>--geochemistry-transport-solver</code>:</p>
+<ul>
+<li><code>reorder</code> (default): implicit, the cells are solved one
+by one in the order of the flow</li>
+<li><code>istl</code>: implicit, all cells are solved together with a
+linear solver</li>
+<li><code>explicit</code>: limited by the Courant number, with many
+small substeps in the cells with the highest flow</li>
+</ul>
+<p>In a model like this, the flow rate varies by orders of magnitude
+between the channels and the background. An explicit scheme needs very
+small steps because of the cells with the highest flow, while the
+implicit solvers can use steps of several days.</p>
+<h2 id="step-6-check-the-run" class="anchor">Step 6: Check the run</h2>
+<p>The end of the terminal output has a summary of the geochemistry:</p>
+<pre><code>Geochemistry (part of pre/post step)
+Simulation time:              1282.37 s
+  Transport:                    12.64 s
+    Setup:                       2.54 s
+    Assembly:                    0.44 s
+    Linear solve:                9.66 s
+  Chemistry:                  1269.33 s
+Overall rank iterations:       717 (avg 7.0, max 7 per time step)
+Max. reorder flow loops:         0 (avg 0.0 per solve)
+Reorder largest loop:            0 cells
+Overall GS iterations:           0 (avg 0.0, max 0 per solve)
+ISTL fallbacks:                  0</code></pre>
+<p>Things to look for:</p>
+<ul>
+<li><strong>ISTL fallbacks</strong> should be 0. Otherwise, the
+<code>reorder</code> solver failed in some steps and <code>istl</code>
+was used instead.</li>
+<li><strong>Mass balance</strong>: what is injected minus what is
+produced should equal the change in the reservoir, in water and
+minerals. For this case, chloride, sulphate and carbonate all balance to
+within 0.003 % of the injected amount.</li>
+</ul>
+<h1 id="part-2-results" class="anchor">Part 2: Results</h1>
+<h2 id="viewing-the-results" class="anchor">Viewing the results</h2>
+<p>The results are written to the same folder as the deck, and can be
+opened in a viewer such as <a
+href="https://resinsight.org">ResInsight</a>:</p>
+<ul>
+<li><code>SPE10_SEAWATER.UNRST</code> has the values in each cell at
+each report step: the species and minerals with the names from the deck,
+for example <code>SO4</code> and <code>BRT</code>, and the pH as
+<code>PH</code>. Open the grid file <code>SPE10_SEAWATER.EGRID</code> to
+see them in 3D.</li>
+<li><code>SPE10_SEAWATER.SMSPEC</code> and
+<code>SPE10_SEAWATER.UNSMRY</code> have the values over time for the
+wells, for example <code>WTPCSO4</code>.</li>
+</ul>
+<p>Species are in mol/L of water and minerals in mol/L of pore volume.
+The amounts on the ion exchanger are not written to the files.</p>
+<h2 id="seawater-and-barite-fronts" class="anchor">Seawater and barite fronts</h2>
+<center>
+<hr class="figure">
+<p class="caption">Figure 4: Chloride, sulphate, barium and barite after 100, 400 and 1000
+days, seen from above. The values are the mean of the ten layers,
+weighted by pore volume.</p>
+<p><img src="./figures/fronts.png" alt="fronts" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<p>Chloride does not react and shows where the seawater has reached. It
+follows the channels, and after 1000 days 78 % of the water in the
+channel sand is seawater, compared to 13 % in the background. Large
+parts of the background still have formation water, even though 1.5 pore
+volumes have been injected. Sulphate follows the same pattern, since
+only a small part of it is used to form barite.</p>
+<p>Barite forms ahead of the main seawater front. The seawater has over
+50 times more sulphate than the formation water has barium, so a few
+percent seawater is enough to precipitate most of the barium. Barium is
+therefore almost gone in the channels before the seawater has replaced
+the formation water.</p>
+<p>The total amount of barite is 40 kmol after 100 days and 93 kmol
+after 1000 days. It forms fast in the beginning, when the seawater
+spreads through the channels, and slower later on, when it has to enter
+the background. At day 100, about 90 % of the barite is in the channel
+sand. At day 1000, this has decreased to about three quarters.</p>
+<p>The pH, which is not shown here, increases from about 6.4 in the
+formation water to 6.8 where the seawater has taken over. The water is
+in equilibrium with calcite, and the seawater has less calcium and
+bicarbonate, which gives a higher pH.</p>
+<h2 id="produced-water" class="anchor">Produced water</h2>
+<center>
+<hr class="figure">
+<p class="caption">Figure 5: Produced concentrations in the four producers.</p>
+<p><img src="./figures/produced_water.png" alt="produced_water" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<p>The four producers see the seawater at different times, depending on
+how well they are connected to the injector through the channels. In P2,
+half of the produced water is seawater after 200 days, while it takes
+690 days in P1. The curves rise gradually, since each well produces a
+mix of water from fast channels and slower parts of the reservoir.</p>
+<p>Barium drops early in all wells, and long before the water has become
+seawater. It is halved when only 3-5 % of the produced water is
+seawater.</p>
+<h2 id="cation-exchange" class="anchor">Cation exchange</h2>
+<center>
+<hr class="figure">
+<p class="caption">Figure 6: Produced concentrations on a scale from formation water (0) to
+seawater (1).</p>
+<p><img src="./figures/cation_exchange.png" alt="cation_exchange" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<p>Magnesium and potassium arrive later than chloride, since the
+exchanger takes them up and releases other cations, mainly sodium and
+calcium. In P2, chloride is halfway to the seawater value after 200
+days, magnesium after 220 days and potassium after 250 days. Sulphate is
+not exchanged and almost follows chloride.</p>
+<p>The exchanger also affects the barite. It holds barium from the
+formation water, which is released when the seawater arrives and then
+precipitates. Without the exchanger, about 40 % less barite is
+formed.</p>
+<h2 id="transport-solvers" class="anchor">Transport solvers</h2>
+<center>
+<hr class="figure">
+<p class="caption">Figure 7: Time spent on the geochemistry with the two implicit
+solvers.</p>
+<p><img src="./figures/timing.png" alt="timing" width="800" style="max-width: 100%;" align="bottom"></p>
+</center>
+<p>The summary of the geochemistry at the end of the terminal output
+with the two solvers:</p>
+<div style="display: flex; flex-wrap: wrap; gap: 0 20px;">
+<div style="flex: 1 1 480px; min-width: 0;">
+<p><b><code>reorder</code></b></p>
+<pre style="overflow-x: auto; font-size: 13px;"><code style="white-space: pre;">Geochemistry (part of pre/post step)
+Simulation time:              1282.37 s
+  Transport:                    12.64 s
+    Setup:                       2.54 s
+    Assembly:                    0.44 s
+    Linear solve:                9.66 s
+  Chemistry:                  1269.33 s
+Overall rank iterations:       717 (avg 7.0, max 7 per time step)
+Max. reorder flow loops:         0 (avg 0.0 per solve)
+Reorder largest loop:            0 cells
+Overall GS iterations:           0 (avg 0.0, max 0 per solve)
+ISTL fallbacks:                  0</code></pre>
+</div>
+<div style="flex: 1 1 480px; min-width: 0;">
+<p><b><code>istl</code></b></p>
+<pre style="overflow-x: auto; font-size: 13px;"><code style="white-space: pre;">Geochemistry (part of pre/post step)
+Simulation time:              1451.04 s
+  Transport:                   216.04 s
+    Setup:                       2.53 s
+    Assembly:                    0.43 s
+    Linear solve:              213.08 s
+  Chemistry:                  1234.60 s
+Overall rank iterations:       717 (avg 7.0, max 7 per time step)
+Overall ISTL iterations:     73403 (avg 10.2, max 13 per species)</code></pre>
+</div>
+</div>
+
+<p>The lines have the following meaning:</p>
+<ul>
+<li><strong>Simulation time</strong>: time spent on the geochemistry,
+split into transport and chemistry. The flow calculations are not
+included.</li>
+<li><strong>Setup</strong>: collects the water volumes, flow rates and
+well rates from the flow solution.</li>
+<li><strong>Assembly</strong>: builds the transport matrix, which is
+shared by all species.</li>
+<li><strong>Linear solve</strong>: solves the transport of all species.
+This is the only part that depends on the solver.</li>
+<li><strong>Chemistry</strong>: calculates the chemical equilibrium in
+every cell after the transport.</li>
+<li><strong>Overall rank iterations</strong>: each process (rank) solves
+its own part of the reservoir. The solve is repeated until the
+concentrations at the borders between the parts no longer change, here
+about 7 times per time step.</li>
+<li><strong>Max. reorder flow loops</strong> and <strong>Reorder largest
+loop</strong>: the <code>reorder</code> solver goes through the cells in
+the order of the flow. Cells where the water flows in a loop have no
+such order and are solved together. There are no loops in this
+case.</li>
+<li><strong>Overall GS iterations</strong>: Gauss-Seidel iterations,
+which are used for large flow loops.</li>
+<li><strong>ISTL fallbacks</strong>: number of times the
+<code>reorder</code> solver failed and <code>istl</code> was used
+instead.</li>
+<li><strong>Overall ISTL iterations</strong>: iterations of the linear
+solver in <code>istl</code>, here about 10 each time a species is
+solved.</li>
+</ul>
+<p>The two solvers give the same results to within the precision of the
+output files, and need the same number of rank iterations. The
+difference is in the linear solve: without flow loops,
+<code>reorder</code> finds the solution by going through the cells once,
+while <code>istl</code> has to iterate. This makes the transport about
+17 times faster with <code>reorder</code>. The total run time, 1308 s
+with <code>reorder</code> and 1477 s with <code>istl</code>, is still
+dominated by the chemistry, which is solved in every cell and time
+step.</p>
+<h2 id="how-long-can-the-time-steps-be" class="anchor">How long can the time steps be?</h2>
+<p>The implicit solvers are stable for any step length, but the results
+still depend on it. Longer steps smear out the fronts, and the chemistry
+is only solved once per step, after the transport.</p>
+<center>
+<hr class="figure">
+<p class="caption">Figure 8: Produced sulphate in P2 (left) and the total amount of barite
+(right) with 20-, 10- and 5-day steps. Only the first 600 days are
+shown, since the curves are almost the same after that.</p>
+<p><img src="./figures/step_length.png" alt="step_length" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<p>The deck uses 10-day steps. Compared to a run with 5-day steps, the
+differences are:</p>
+<table class="dotable table-striped table-hover table-condensed">
+<thead>
+<tr class="header">
+<th>Result</th>
+<th>20-day steps</th>
+<th>10-day steps</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Produced chloride, largest difference</td>
+<td>0.3 %</td>
+<td>0.1 %</td>
+</tr>
+<tr class="even">
+<td>Produced sulphate, largest difference</td>
+<td>3.6 %</td>
+<td>1.3 %</td>
+</tr>
+<tr class="odd">
+<td>Total barite, day 40</td>
+<td>38 %</td>
+<td>18 %</td>
+</tr>
+<tr class="even">
+<td>Total barite, day 100</td>
+<td>19 %</td>
+<td>8 %</td>
+</tr>
+<tr class="odd">
+<td>Total barite, day 1000</td>
+<td>0.5 %</td>
+<td>0.3 %</td>
+</tr>
+<tr class="even">
+<td>Run time</td>
+<td>12 min</td>
+<td>22 min</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>The run with 5-day steps takes 42 minutes. The run time is almost
+proportional to the number of steps, since the chemistry is solved in
+every step.</p>
+<p>The seawater front and the total barite at the end are not sensitive
+to the step length. The amount of barite early in the simulation, the
+highest barite concentration in single cells, and low barium
+concentrations in the producers are, and they still change from 10-day
+to 5-day steps. Test the step length if such results are important.</p>
+<h2 id="what-is-not-included" class="anchor">What is not included</h2>
+<p>The model is simplified, and the following should be kept in mind
+when the results are used:</p>
+<ul>
+<li>The chemistry is assumed to be in equilibrium in every cell and time
+step. Reactions that are slow in reality are therefore too fast
+here.</li>
+<li>Barite and calcite do not change the porosity or permeability. The
+amounts are small here: on average, the barite fills about 0.002 % of
+the pore volume after 1000 days.</li>
+<li>The fronts are smeared out by the size of the grid cells and time
+steps. Some seawater therefore gets further ahead than it should, and
+barite starts to form too early in some cells.</li>
+</ul>
+<h1 id="try-it-yourself" class="anchor">Try it yourself</h1>
+<ul>
+<li>Run with <code>--geochemistry-transport-solver=istl</code> and
+compare the timings.</li>
+<li>Remove the <code>IONEX</code> keyword and see how the breakthrough
+of magnesium and potassium changes.</li>
+<li>Double the barium in the formation water, <code>SBLKBA</code>, to
+0.001 mol/L and see how much more barite forms. Increase chloride,
+<code>SBLKCL</code>, to 0.503 mol/L to keep the charge balance.</li>
+</ul>
+
+<!-- navigation buttons at the bottom of the page -->
+<ul class="pager">
+</ul>
+<!-- ------------------- end of main content --------------- -->
+</div>  <!-- end container -->
+<!-- include javascript, jQuery *first* -->
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.10.2/jquery.min.js"></script>
+<script src="https://netdna.bootstrapcdn.com/bootstrap/3.0.0/js/bootstrap.min.js"></script>
+<!-- Bootstrap footer
+<footer>
+<a href="https://..."><img width="250" align=right src="https://..."></a>
+</footer>
+-->
+</body>
+</html>
+
