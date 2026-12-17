@@ -2,6 +2,7 @@
 #include <catch2/catch.hpp>
 #else
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #endif
 
@@ -9,6 +10,8 @@
 #include <string>
 #include <iostream>
 #include <map>
+#include <memory>
+#include <vector>
 
 #include <opm/simulators/geochemistry/Core/GeoChemPhases.hpp>
 #include <opm/simulators/geochemistry/Core/ChemInitChem.h>
@@ -434,63 +437,102 @@ struct SolverResult
     std::map<std::string, double> mineral_change;
 };
 
-SolverResult solveOneStep(const std::string& json)
+/** Solves one time step at a time, always from the water and minerals given in the JSON input. */
+class OneStepSolver
 {
-    GeoChemPhases phase_data;
-    std::map<GeochemicalPhaseType, GeoChemPhaseData> phases_to_be_used;
-    phase_data.resetFromJson(json);
-    const int max_size = phase_data.selectPhases(phase_data.getPhaseNamesAndTypes(), phases_to_be_used);
-    auto ICS_ptr = InitChem::create_from_input_data(nullptr, {}, phases_to_be_used, max_size, "TESTING");
-
-    auto species = ICS_ptr->c_vchem_;
-    auto adsorbed = ICS_ptr->c_ads_;
-    auto minerals = ICS_ptr->c_mineral_;
-    auto log_a = ICS_ptr->log_a_mineral_;
-
-    const auto species_before = species;
-    const auto species_names = ICS_ptr->basis_species_name_;
-    const auto mineral_names = ICS_ptr->mineral_name_;
-    const int no_species = ICS_ptr->size_basis_;
-    const int no_minerals = ICS_ptr->size_min_;
-    CGeoChemIF IF(std::move(ICS_ptr));
-
-    double pH = 7.0, sigma = 0.0, psi = 0.0;
-    IF.SolveChem_I(species.data(), adsorbed.data(), minerals.data(), log_a.data(),
-                   /* Temp= */ 298.15, /* Pres= */ 10.0e5, /* porosity= */ 1.0,
-                   /* dt= */ 1.0, /* SA= */ 1.0, /* frac_DL= */ 0.0,
-                   {1.0, 1.0, 1.0}, pH, sigma, psi);
-
-    SolverResult result;
-    for (int i = 0; i < no_species; ++i)
+public:
+    OneStepSolver(const std::string& json, int splay_tree_resolution)
     {
-        result.species_change[species_names[i]] = species[i] - species_before[i];
+        GeoChemPhases phase_data;
+        std::map<GeochemicalPhaseType, GeoChemPhaseData> phases_to_be_used;
+        phase_data.resetFromJson(json);
+        const int max_size = phase_data.selectPhases(phase_data.getPhaseNamesAndTypes(), phases_to_be_used);
+        auto ICS_ptr = InitChem::create_from_input_data(
+            nullptr, {}, phases_to_be_used, max_size, "TESTING", {}, splay_tree_resolution);
+
+        species_ = ICS_ptr->c_vchem_;
+        adsorbed_ = ICS_ptr->c_ads_;
+        minerals_ = ICS_ptr->c_mineral_;
+        log_a_ = ICS_ptr->log_a_mineral_;
+        species_names_ = ICS_ptr->basis_species_name_;
+        mineral_names_ = ICS_ptr->mineral_name_;
+        no_species_ = ICS_ptr->size_basis_;
+        no_minerals_ = ICS_ptr->size_min_;
+        IF_ = std::make_unique<CGeoChemIF>(std::move(ICS_ptr));
     }
-    for (int i = 0; i < no_minerals; ++i)
+
+    SolverResult solve() const
     {
-        result.mineral_change[mineral_names[i]] = minerals[i];
+        return solve(minerals_);
     }
-    return result;
+
+    /** Uses the given amount for all minerals. */
+    SolverResult solve(double mineral_amount) const
+    {
+        return solve(std::vector<double>(minerals_.size(), mineral_amount));
+    }
+
+    std::size_t splayTreeSolves() const
+    {
+        return IF_->splayTreeSolves();
+    }
+
+private:
+    SolverResult solve(std::vector<double> minerals) const
+    {
+        auto species = species_;
+        auto adsorbed = adsorbed_;
+        auto log_a = log_a_;
+        double pH = 7.0, sigma = 0.0, psi = 0.0;
+        IF_->SolveChem_I(species.data(), adsorbed.data(), minerals.data(), log_a.data(),
+                         /* Temp= */ 298.15, /* Pres= */ 10.0e5, /* porosity= */ 1.0,
+                         /* dt= */ 1.0, /* SA= */ 1.0, /* frac_DL= */ 0.0,
+                         {1.0, 1.0, 1.0}, pH, sigma, psi);
+
+        SolverResult result;
+        for (int i = 0; i < no_species_; ++i)
+        {
+            result.species_change[species_names_[i]] = species[i] - species_[i];
+        }
+        for (int i = 0; i < no_minerals_; ++i)
+        {
+            result.mineral_change[mineral_names_[i]] = minerals[i];
+        }
+        return result;
+    }
+
+    std::vector<double> species_;
+    std::vector<double> adsorbed_;
+    std::vector<double> minerals_;
+    std::vector<double> log_a_;
+    std::vector<std::string> species_names_;
+    std::vector<std::string> mineral_names_;
+    int no_species_{0};
+    int no_minerals_{0};
+    std::unique_ptr<CGeoChemIF> IF_;
+};
+
+std::string calciteInput(const std::string& amount)
+{
+    return R"({"SOLUTION": {"SOLUTION 0": {"pH": "7 charge", "Na": "1e-2", "Cl": "1e-2",
+                                           "Ca": "1e-6", "HCO3": "1e-6"}},
+               "EQUILIBRIUM_PHASES": {"EQUILIBRIUM_PHASES 0": {"CALCITE": ")" + amount + R"( 0"}}})";
 }
 
 }
 
 TEST_CASE("Mineral that runs out dissolves completely and not more")
 {
-    const auto json = [](const std::string& amount)
-    {
-        return R"({"SOLUTION": {"SOLUTION 0": {"pH": "7 charge", "Na": "1e-2", "Cl": "1e-2",
-                                               "Ca": "1e-6", "HCO3": "1e-6"}},
-                   "EQUILIBRIUM_PHASES": {"EQUILIBRIUM_PHASES 0": {"CALCITE": ")" + amount + R"( 0"}}})";
-    };
+    const int splay_tree_resolution = GENERATE(0, 1000);
     const double tol = 5.0e-6;  // The default mass balance tolerance of the solver is 1e-5
 
-    const auto plenty = solveOneStep(json("1"));
+    const auto plenty = OneStepSolver(calciteInput("1"), splay_tree_resolution).solve();
     const double dissolved = -plenty.mineral_change.at("CALCITE");
     CHECK(dissolved > 1.0e-4);
     CHECK_THAT(plenty.species_change.at("CA"), Catch::Matchers::WithinAbs(dissolved, tol));
 
     const double scarce_amount = 5.0e-5;
-    const auto scarce = solveOneStep(json("5e-5"));
+    const auto scarce = OneStepSolver(calciteInput("5e-5"), splay_tree_resolution).solve();
     CHECK_THAT(scarce.mineral_change.at("CALCITE"), Catch::Matchers::WithinAbs(-scarce_amount, 1.0e-15));
     CHECK_THAT(scarce.species_change.at("CA"), Catch::Matchers::WithinAbs(scarce_amount, tol));
     CHECK_THAT(scarce.species_change.at("HCO3"), Catch::Matchers::WithinAbs(scarce_amount, tol));
@@ -498,13 +540,17 @@ TEST_CASE("Mineral that runs out dissolves completely and not more")
 
 TEST_CASE("Mineral that runs out limits the mineral that replaces it")
 {
+    const int splay_tree_resolution = GENERATE(0, 1000);
+
     // Anhydrite dissolves and barite forms. There is more barium than sulphate.
     const double sulphate = 1.0e-3;
     const double anhydrite = 1.0e-3;
-    const auto result = solveOneStep(
+    const OneStepSolver solver(
         R"({"SOLUTION": {"SOLUTION 0": {"pH": "7 charge", "Na": "1e-2", "Cl": "2e-2",
                                         "Ba": "5e-3", "Ca": "1e-3", "SO4": "1e-3"}},
-            "EQUILIBRIUM_PHASES": {"EQUILIBRIUM_PHASES 0": {"ANHYDRITE": "1e-3 0", "BARITE": "1e-3 0"}}})");
+            "EQUILIBRIUM_PHASES": {"EQUILIBRIUM_PHASES 0": {"ANHYDRITE": "1e-3 0", "BARITE": "1e-3 0"}}})",
+        splay_tree_resolution);
+    const auto result = solver.solve();
     const double tol = 5.0e-6;
 
     CHECK_THAT(result.mineral_change.at("ANHYDRITE"), Catch::Matchers::WithinAbs(-anhydrite, 1.0e-15));
@@ -512,6 +558,42 @@ TEST_CASE("Mineral that runs out limits the mineral that replaces it")
     CHECK_THAT(result.species_change.at("CA"), Catch::Matchers::WithinAbs(anhydrite, tol));
     CHECK_THAT(result.species_change.at("BA"), Catch::Matchers::WithinAbs(-(sulphate + anhydrite), tol));
     CHECK_THAT(result.species_change.at("SO4"), Catch::Matchers::WithinAbs(-sulphate, tol));
+}
+
+TEST_CASE("Splay tree solution is not reused for a mineral that runs out")
+{
+    const OneStepSolver solver(calciteInput("1"), /* splay_tree_resolution= */ 1000);
+    const double tol = 5.0e-6;
+
+    const double dissolved = -solver.solve().mineral_change.at("CALCITE");
+    CHECK(dissolved > 1.0e-4);
+    CHECK(solver.splayTreeSolves() == 1);
+
+    // There is enough calcite, so the stored solution is used.
+    const auto enough = solver.solve(0.5);
+    CHECK_THAT(enough.mineral_change.at("CALCITE"), Catch::Matchers::WithinAbs(-dissolved, 1.0e-15));
+    CHECK(solver.splayTreeSolves() == 1);
+
+    // The stored solution would dissolve more than there is.
+    const double scarce_amount = 5.0e-5;
+    const auto scarce = solver.solve(scarce_amount);
+    CHECK_THAT(scarce.mineral_change.at("CALCITE"), Catch::Matchers::WithinAbs(-scarce_amount, 1.0e-15));
+    CHECK_THAT(scarce.species_change.at("CA"), Catch::Matchers::WithinAbs(scarce_amount, tol));
+    CHECK_THAT(scarce.species_change.at("HCO3"), Catch::Matchers::WithinAbs(scarce_amount, tol));
+    CHECK(solver.splayTreeSolves() == 2);
+}
+
+TEST_CASE("Mineral that is not present does not change with splay tree")
+{
+    const OneStepSolver solver(calciteInput("1"), /* splay_tree_resolution= */ 1000);
+
+    // A negative amount counts as not present, and the water is undersaturated.
+    for (int i = 0; i < 2; ++i)
+    {
+        const auto result = solver.solve(-5.0e-5);
+        CHECK(result.mineral_change.at("CALCITE") == 0.0);
+    }
+    CHECK(solver.splayTreeSolves() == 1);
 }
 
 TEST_CASE("Database modification with JSON")

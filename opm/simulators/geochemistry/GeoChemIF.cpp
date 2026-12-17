@@ -297,6 +297,26 @@ int CGeoChemIF::move_depleted_minerals_to_solution(double* ctot, double* ctot_mi
 }
 
 /**
+ * Mineral amounts are not part of the splay tree key, so a stored solution can dissolve more of an
+ * equilibrium mineral than there is.
+ *
+ * Uses the mineral amounts at the start of the time step and the changes in dc_min_.
+ */
+bool CGeoChemIF::splay_tree_solution_depletes_mineral() const
+{
+    for (int m = ICS_full_->size_sup_min_; m < GCS_->sizeM_; ++m)
+    {
+        if (ICS_full_->phase_[m - ICS_full_->size_sup_min_] == gFluidPhase::WATER
+            && dc_min_[m] < 0.0
+            && c_min_old_[m] + dc_min_[m] < 0.0)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/**
  * TODO: The porosity parameter is currently unused.
  *
  * Solve geochemical problem over a time step.
@@ -332,7 +352,7 @@ void CGeoChemIF::SolveChem_I(double* ctot,
                              double& sigma_in,
                              double& psi_in)
 {
-    const bool INTERPOLATE  = (solutions_manager_.splayTreeResolution() > 0);
+    bool use_splay_tree     = (solutions_manager_.splayTreeResolution() > 0);
     const int num_val       = val_log_.size();
 
     const bool surface_species_are_present = ICS_full_->includes_ion_exchange()
@@ -369,8 +389,11 @@ void CGeoChemIF::SolveChem_I(double* ctot,
 
     int new_key = create_unique_key_from_positive_elements(ctot_min, sizem);
     int key;
+    bool solve_again;
     do
     {
+        solve_again = false;
+
         Vp = Vpp[new_key];
         if (dt == 0.0)
         {
@@ -386,7 +409,7 @@ void CGeoChemIF::SolveChem_I(double* ctot,
         Vp->log_a_[Vp->pos_pH_] = -pH_in;
         Vp->log_m_[Vp->pos_pH_] = -pH_in;
 
-        if (INTERPOLATE)
+        if (use_splay_tree)
         {
             SplayTree& st_tmp = *solutions_manager_.get(key);
 
@@ -418,6 +441,20 @@ void CGeoChemIF::SolveChem_I(double* ctot,
             }
             tn_tmp = st_tmp.root();
             new_key = tn_tmp->mineral_combination_key_;
+
+            if (new_key == key && !Vp->equilibrate_)
+            {
+                Vp->update_ctot_and_ctot_mineral(tn_tmp->val_, dc_min_);
+                if (splay_tree_solution_depletes_mineral())
+                {
+                    // Start over without the splay tree, since the result depends on the mineral amounts.
+                    if (!keyDidNotExistBefore)      ++splay_tree_solves_;
+                    std::copy_n(c_min_old_.begin(), sizem, ctot_min);
+                    new_key = create_unique_key_from_positive_elements(ctot_min, sizem);
+                    use_splay_tree = false;
+                    solve_again = true;
+                }
+            }
         }
         else
         {   // No interpolation
@@ -452,7 +489,7 @@ void CGeoChemIF::SolveChem_I(double* ctot,
             }
         }
 
-    } while (new_key != key);
+    } while (new_key != key || solve_again);
 
     if (surface_species_are_present)
     {
@@ -462,7 +499,7 @@ void CGeoChemIF::SolveChem_I(double* ctot,
 
             double dc;
             double dq;
-            if(INTERPOLATE)
+            if(use_splay_tree)
             {
                 dc = tn_tmp->val_[i];
                 dq = tn_tmp->val_[sizeb + i];
@@ -482,13 +519,13 @@ void CGeoChemIF::SolveChem_I(double* ctot,
     {
         for (int i = 0; i < sizeb; ++i)
         {
-            const double dc = INTERPOLATE ? tn_tmp->val_[i] : val_log_[i];
+            const double dc = use_splay_tree ? tn_tmp->val_[i] : val_log_[i];
             ctot[i]    -= dc;
             c_flux_[i]  = dc;
         }
     }
 
-    if (INTERPOLATE)
+    if (use_splay_tree)
     {
         Vp->update_ctot_and_ctot_mineral(c_flux_, dc_min_);
 
@@ -499,7 +536,7 @@ void CGeoChemIF::SolveChem_I(double* ctot,
         for (int i = 0; i < sizem; ++i)     ctot_min[i] -= c_min_old_[i];
     }
 
-    double* value_array = INTERPOLATE ? tn_tmp->val_.data() : val_log_.data();
+    double* value_array = use_splay_tree ? tn_tmp->val_.data() : val_log_.data();
 
     pH_in = value_array[num_val - 1];
     if (ICS_full_->includes_surface_complexes())
