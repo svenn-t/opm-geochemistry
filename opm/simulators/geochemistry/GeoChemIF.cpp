@@ -258,6 +258,45 @@ void CGeoChemIF::update_geochemical_state(std::size_t block_index)
 }
 
 /**
+ * Handles equilibrium minerals that the last solve dissolved more of than there was.
+ *
+ * The whole amount of each such mineral is moved to the solution. The other minerals are set back to
+ * their amounts before the solve, so that the system can be solved again without the depleted ones.
+ *
+ * @param [in,out] ctot Total concentrations of basis species used in the last solve.
+ * @param [in,out] ctot_min Mineral concentrations after the last solve.
+ * @return Number of depleted minerals. If it is zero, nothing is changed.
+ */
+int CGeoChemIF::move_depleted_minerals_to_solution(double* ctot, double* ctot_min) const
+{
+    const auto is_depleted = [&](int m)
+    {
+        return ICS_full_->phase_[m - ICS_full_->size_sup_min_] == gFluidPhase::WATER
+               && c_min_before_solve_[m] > 0.0
+               && ctot_min[m] < 0.0;
+    };
+
+    std::vector<int> depleted;
+    for (int m = ICS_full_->size_sup_min_; m < GCS_->sizeM_; ++m)
+    {
+        if (is_depleted(m))     depleted.push_back(m);
+    }
+    if (depleted.empty())       return 0;
+
+    std::copy(c_min_before_solve_.begin(), c_min_before_solve_.end(), ctot_min);
+    for (const int m : depleted)
+    {
+        const auto& stoichiometry = ICS_full_->SM_mineral_->M_[ICS_full_->pos_min_[m]];
+        for (int i = 0; i < GCS_->sizeB_; ++i)
+        {
+            ctot[i] += stoichiometry[ICS_full_->pos_[i]] * ctot_min[m];
+        }
+        ctot_min[m] = 0.0;
+    }
+    return static_cast<int>(depleted.size());
+}
+
+/**
  * TODO: The porosity parameter is currently unused.
  *
  * Solve geochemical problem over a time step.
@@ -324,6 +363,10 @@ void CGeoChemIF::SolveChem_I(double* ctot,
     TreeNode* tn_tmp = nullptr;
     BasVec* Vp;
 
+    // A depleted mineral can become supersaturated again. The limit prevents an endless loop.
+    const int max_depletions = 2*sizem;
+    int no_depletions = 0;
+
     int new_key = create_unique_key_from_positive_elements(ctot_min, sizem);
     int key;
     do
@@ -378,6 +421,8 @@ void CGeoChemIF::SolveChem_I(double* ctot,
         }
         else
         {   // No interpolation
+            std::copy_n(ctot_min, sizem, c_min_before_solve_.begin());
+
             new_key = GCS_->SolveChem_ST(
                 key,
                 0.0, // or dt...
@@ -394,6 +439,16 @@ void CGeoChemIF::SolveChem_I(double* ctot,
                 for (int i = 0; i < sizeb; ++i)     ctot[i]     = c_old_[i];
                 for (int i = 0; i < sizem; ++i)     ctot_min[i] = 0.0;
                 return;
+            }
+
+            if (new_key == key && !Vp->equilibrate_ && no_depletions < max_depletions)
+            {
+                const int depleted = move_depleted_minerals_to_solution(ctot, ctot_min);
+                if (depleted > 0)
+                {
+                    no_depletions += depleted;
+                    new_key = create_unique_key_from_positive_elements(ctot_min, sizem);
+                }
             }
         }
 
@@ -419,7 +474,7 @@ void CGeoChemIF::SolveChem_I(double* ctot,
             }
             // TODO: What if ctot_ads[i] < 0 ?      [H+ can be negative]
             ctot_ads[i]     = ctot_ads_old - dq;
-            ctot[i]         = c_old_[i] - dc;
+            ctot[i]        -= dc;
             c_flux_[i]      = dc - dq;
         }
     }
@@ -428,7 +483,7 @@ void CGeoChemIF::SolveChem_I(double* ctot,
         for (int i = 0; i < sizeb; ++i)
         {
             const double dc = INTERPOLATE ? tn_tmp->val_[i] : val_log_[i];
-            ctot[i]     = c_old_[i] - dc;
+            ctot[i]    -= dc;
             c_flux_[i]  = dc;
         }
     }
@@ -556,6 +611,7 @@ void CGeoChemIF::allocate_memory_for_solver_and_splay_tree_etc()
     dc_min_.resize(no_basis_species_, 0.0);
     c_flux_.resize(no_basis_species_, 0.0);
     c_min_old_.resize(no_minerals_, 0.0);
+    c_min_before_solve_.resize(no_minerals_, 0.0);
 
     Cmin_.resize(no_minerals_, 0.0);
     Cchem_.resize(no_basis_species_, 0.0);
