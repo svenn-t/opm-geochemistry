@@ -426,6 +426,94 @@ TEST_CASE("Test solve from JSON and interpolate")
     REQUIRE(IF.getSolverCalls() == 1);
 }
 
+namespace {
+
+struct SolverResult
+{
+    std::map<std::string, double> species_change;
+    std::map<std::string, double> mineral_change;
+};
+
+SolverResult solveOneStep(const std::string& json)
+{
+    GeoChemPhases phase_data;
+    std::map<GeochemicalPhaseType, GeoChemPhaseData> phases_to_be_used;
+    phase_data.resetFromJson(json);
+    const int max_size = phase_data.selectPhases(phase_data.getPhaseNamesAndTypes(), phases_to_be_used);
+    auto ICS_ptr = InitChem::create_from_input_data(nullptr, {}, phases_to_be_used, max_size, "TESTING");
+
+    auto species = ICS_ptr->c_vchem_;
+    auto adsorbed = ICS_ptr->c_ads_;
+    auto minerals = ICS_ptr->c_mineral_;
+    auto log_a = ICS_ptr->log_a_mineral_;
+
+    const auto species_before = species;
+    const auto species_names = ICS_ptr->basis_species_name_;
+    const auto mineral_names = ICS_ptr->mineral_name_;
+    const int no_species = ICS_ptr->size_basis_;
+    const int no_minerals = ICS_ptr->size_min_;
+    CGeoChemIF IF(std::move(ICS_ptr));
+
+    double pH = 7.0, sigma = 0.0, psi = 0.0;
+    IF.SolveChem_I(species.data(), adsorbed.data(), minerals.data(), log_a.data(),
+                   /* Temp= */ 298.15, /* Pres= */ 10.0e5, /* porosity= */ 1.0,
+                   /* dt= */ 1.0, /* SA= */ 1.0, /* frac_DL= */ 0.0,
+                   {1.0, 1.0, 1.0}, pH, sigma, psi);
+
+    SolverResult result;
+    for (int i = 0; i < no_species; ++i)
+    {
+        result.species_change[species_names[i]] = species[i] - species_before[i];
+    }
+    for (int i = 0; i < no_minerals; ++i)
+    {
+        result.mineral_change[mineral_names[i]] = minerals[i];
+    }
+    return result;
+}
+
+}
+
+TEST_CASE("Mineral that runs out dissolves completely and not more")
+{
+    const auto json = [](const std::string& amount)
+    {
+        return R"({"SOLUTION": {"SOLUTION 0": {"pH": "7 charge", "Na": "1e-2", "Cl": "1e-2",
+                                               "Ca": "1e-6", "HCO3": "1e-6"}},
+                   "EQUILIBRIUM_PHASES": {"EQUILIBRIUM_PHASES 0": {"CALCITE": ")" + amount + R"( 0"}}})";
+    };
+    const double tol = 5.0e-6;  // The default mass balance tolerance of the solver is 1e-5
+
+    const auto plenty = solveOneStep(json("1"));
+    const double dissolved = -plenty.mineral_change.at("CALCITE");
+    CHECK(dissolved > 1.0e-4);
+    CHECK_THAT(plenty.species_change.at("CA"), Catch::Matchers::WithinAbs(dissolved, tol));
+
+    const double scarce_amount = 5.0e-5;
+    const auto scarce = solveOneStep(json("5e-5"));
+    CHECK_THAT(scarce.mineral_change.at("CALCITE"), Catch::Matchers::WithinAbs(-scarce_amount, 1.0e-15));
+    CHECK_THAT(scarce.species_change.at("CA"), Catch::Matchers::WithinAbs(scarce_amount, tol));
+    CHECK_THAT(scarce.species_change.at("HCO3"), Catch::Matchers::WithinAbs(scarce_amount, tol));
+}
+
+TEST_CASE("Mineral that runs out limits the mineral that replaces it")
+{
+    // Anhydrite dissolves and barite forms. There is more barium than sulphate.
+    const double sulphate = 1.0e-3;
+    const double anhydrite = 1.0e-3;
+    const auto result = solveOneStep(
+        R"({"SOLUTION": {"SOLUTION 0": {"pH": "7 charge", "Na": "1e-2", "Cl": "2e-2",
+                                        "Ba": "5e-3", "Ca": "1e-3", "SO4": "1e-3"}},
+            "EQUILIBRIUM_PHASES": {"EQUILIBRIUM_PHASES 0": {"ANHYDRITE": "1e-3 0", "BARITE": "1e-3 0"}}})");
+    const double tol = 5.0e-6;
+
+    CHECK_THAT(result.mineral_change.at("ANHYDRITE"), Catch::Matchers::WithinAbs(-anhydrite, 1.0e-15));
+    CHECK_THAT(result.mineral_change.at("BARITE"), Catch::Matchers::WithinAbs(sulphate + anhydrite, tol));
+    CHECK_THAT(result.species_change.at("CA"), Catch::Matchers::WithinAbs(anhydrite, tol));
+    CHECK_THAT(result.species_change.at("BA"), Catch::Matchers::WithinAbs(-(sulphate + anhydrite), tol));
+    CHECK_THAT(result.species_change.at("SO4"), Catch::Matchers::WithinAbs(-sulphate, tol));
+}
+
 TEST_CASE("Database modification with JSON")
 {
     // Set up phases

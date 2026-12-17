@@ -178,11 +178,14 @@ class CGeoChemIF
     std::vector<double> dc_min_;
     std::vector<double> c_flux_;
     std::vector<double> c_min_old_;
+    std::vector<double> c_min_before_solve_;
 
     std::size_t splay_tree_lookups_{0};
     std::size_t splay_tree_solves_{0};
 
   protected:
+    int move_depleted_minerals_to_solution(double* ctot, double* ctot_min) const;
+
     void set_input_reader_keywords();
 
     void allocate_memory_for_solver_and_splay_tree_etc();
