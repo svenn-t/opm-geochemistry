@@ -420,9 +420,10 @@ void BasVec::update_ctot_and_ctot_mineral(const std::vector<double>& dc,
         ctot_[ICS_->pos_[i]] = dc[ICS_->kcmap_[i]];
     }
 
-    for (int i = 0; i < ICS_->size_sup_min_; ++i)
+    // Minerals that are not part of the current combination do not change.
+    for (int i = 0; i < ICS_->size_min_; ++i)
     {
-        ctot_mineral_[ICS_->pos_sup_min_[i]] = 0.0;
+        ctot_mineral_[ICS_->pos_min_[i]] = 0.0;
     }
 
     for (int i = 0; i < size_min_; ++i)

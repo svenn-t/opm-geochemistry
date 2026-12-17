@@ -185,6 +185,7 @@ class CGeoChemIF
 
   protected:
     int move_depleted_minerals_to_solution(double* ctot, double* ctot_min) const;
+    [[nodiscard]] bool splay_tree_solution_depletes_mineral() const;
 
     void set_input_reader_keywords();
 
