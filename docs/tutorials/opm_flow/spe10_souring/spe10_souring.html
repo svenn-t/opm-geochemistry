@@ -1,0 +1,826 @@
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="generator" content="DocOnce: https://github.com/doconce/doconce/" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Reservoir Souring during Water Injection">
+<title>Reservoir Souring during Water Injection</title>
+<!-- Bootstrap style: bootswatch_readable -->
+<!-- doconce format html main_transportII.do.txt --html_style=bootswatch_readable --html_output=transportII-readable --html_code_style=inherit -->
+<link href="https://netdna.bootstrapcdn.com/bootswatch/3.1.1/readable/bootstrap.min.css" rel="stylesheet">
+<!-- not necessary
+<link href="https://netdna.bootstrapcdn.com/font-awesome/4.0.3/css/font-awesome.css" rel="stylesheet">
+-->
+<style type="text/css">
+/* Let inline verbatim have the same color as the surroundings */
+code { color: inherit; background-color: transparent; }
+/* Add scrollbar to dropdown menus in bootstrap navigation bar */
+.dropdown-menu {
+   height: auto;
+   max-height: 400px;
+   overflow-x: hidden;
+}
+/* Adds an invisible element before each target to offset for the navigation
+   bar */
+.anchor::before {
+  content:"";
+  display:block;
+  height:64px;      /* fixed header height for style bootswatch_readable */
+  margin:-64px 0 0; /* negative fixed header height */
+}
+</style>
+</head>
+
+<body>
+<!-- Bootstrap navigation bar -->
+<div class="navbar navbar-default navbar-fixed-top">
+  <div class="navbar-header">
+    <button type="button" class="navbar-toggle" data-toggle="collapse" data-target=".navbar-responsive-collapse">
+      <span class="icon-bar"></span>
+      <span class="icon-bar"></span>
+      <span class="icon-bar"></span>
+    </button>
+    <a class="navbar-brand" href="spe10_souring.html">Reservoir Souring during Water Injection</a>
+  </div>
+  <div class="navbar-collapse collapse navbar-responsive-collapse">
+    <ul class="nav navbar-nav navbar-right">
+      <li class="dropdown">
+        <a href="#" class="dropdown-toggle" data-toggle="dropdown">Contents <b class="caret"></b></a>
+        <ul class="dropdown-menu">
+<li><a href="#table_of_contents" style="font-size: 80%;"><b>Table of contents</b></a></li>
+<li><a href="#introduction" style="font-size: 80%;"><b>Introduction</b></a></li>
+<li><a href="#part-1-setting-up-and-running-the-case" style="font-size: 80%;"><b>Part 1: Setting up and running the case</b></a></li>
+<li><a href="#step-1-prepare-the-input-files" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 1: Prepare the input files</a></li>
+<li><a href="#step-2-add-the-souring-reactions" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 2: Add the souring reactions</a></li>
+<li><a href="#step-3-set-the-initial-state" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 3: Set the initial state</a></li>
+<li><a href="#step-4-inject-seawater-and-mixed-water" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 4: Inject seawater and mixed water</a></li>
+<li><a href="#step-5-run-the-simulation" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 5: Run the simulation</a></li>
+<li><a href="#step-6-check-the-run" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Step 6: Check the run</a></li>
+<li><a href="#part-2-results" style="font-size: 80%;"><b>Part 2: Results</b></a></li>
+<li><a href="#where-h2s-forms" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Where H<sub>2</sub>S forms</a></li>
+<li><a href="#when-h2s-reaches-the-producers" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;When H<sub>2</sub>S reaches the producers</a></li>
+<li><a href="#where-the-h2s-ends-up" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Where the H<sub>2</sub>S ends up</a></li>
+<li><a href="#faster-chemistry-with-a-splay-tree" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;Faster chemistry with a splay tree</a></li>
+<li><a href="#how-long-can-the-time-steps-be" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;How long can the time steps be?</a></li>
+<li><a href="#what-is-not-included" style="font-size: 80%;">&nbsp;&nbsp;&nbsp;What is not included</a></li>
+<li><a href="#try-it-yourself" style="font-size: 80%;"><b>Try it yourself</b></a></li>
+<li><a href="#references" style="font-size: 80%;"><b>References</b></a></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</div> <!-- end of navigation bar -->
+<div class="container">
+<p>&nbsp;</p><p>&nbsp;</p><p>&nbsp;</p> <!-- add vertical space -->
+<div class="jumbotron">
+<center>
+<h1>Reservoir Souring during Water Injection</h1>
+</center>
+</div> <!-- end jumbotron -->
+<h1 id="table_of_contents">Table of contents</h1>
+<div class="toc">
+<p><a href="#introduction">Introduction</a></p>
+<p><a href="#part-1-setting-up-and-running-the-case">Part 1: Setting up and running the case</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-1-prepare-the-input-files">Step 1: Prepare the input files</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-2-add-the-souring-reactions">Step 2: Add the souring reactions</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-3-set-the-initial-state">Step 3: Set the initial state</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-4-inject-seawater-and-mixed-water">Step 4: Inject seawater and mixed water</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-5-run-the-simulation">Step 5: Run the simulation</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#step-6-check-the-run">Step 6: Check the run</a></p>
+<p><a href="#part-2-results">Part 2: Results</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#where-h2s-forms">Where H<sub>2</sub>S forms</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#when-h2s-reaches-the-producers">When H<sub>2</sub>S reaches the producers</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#where-the-h2s-ends-up">Where the H<sub>2</sub>S ends up</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#faster-chemistry-with-a-splay-tree">Faster chemistry with a splay tree</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#how-long-can-the-time-steps-be">How long can the time steps be?</a></p>
+<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<a href="#what-is-not-included">What is not included</a></p>
+<p><a href="#try-it-yourself">Try it yourself</a></p>
+<p><a href="#references">References</a></p>
+</div>
+<br>
+<h1 id="introduction" class="anchor">Introduction</h1>
+<p>This tutorial shows how to model reservoir souring in a 3D field case
+with geochemistry in OPM Flow. Souring means that hydrogen sulphide
+(H<sub>2</sub>S) forms in the reservoir after water injection has
+started. H<sub>2</sub>S is toxic and corrosive, so it matters when it
+reaches the producers and how much there is.</p>
+<p>The H<sub>2</sub>S is made by bacteria that live on sulphate and
+organic acids. Seawater has a lot of sulphate, and water produced from
+an oil reservoir often has organic acids, mostly acetate. If the two are
+mixed and injected, the bacteria get both. The rock can slow the
+H<sub>2</sub>S down: if it has iron minerals such as siderite
+(FeCO<sub>3</sub>), the H<sub>2</sub>S reacts with the iron and is left
+behind as iron sulphide (FeS).</p>
+<p>In this case, seawater is injected in a water-filled reservoir for
+400 days. After that, half of the injected water is produced water with
+acetate, and H<sub>2</sub>S starts to form. We look at two
+questions:</p>
+<ul>
+<li>When does H<sub>2</sub>S reach the producers, and how much is
+produced?</li>
+<li>How much does a small amount of siderite delay it?</li>
+</ul>
+<p>The reservoir is the ten uppermost layers of <a
+href="https://www.spe.org/web/csp/datasets/set02.htm">SPE10 model 2</a>,
+a benchmark from the Tenth SPE Comparative Solution Project (<a
+href="https://doi.org/10.2118/72469-PA">Christie and Blunt, 2001</a>).
+The case is a modified version of SPE10, and this is not the benchmark
+study as it was given. The results can therefore not be compared with
+published SPE10 results.</p>
+<p>The tutorial has two parts:</p>
+<ul>
+<li><a href="#part-1-setting-up-and-running-the-case">Part 1</a> is a
+walkthrough of the deck, with focus on how the souring reactions are
+added to the geochemistry solver.</li>
+<li><a href="#part-2-results">Part 2</a> shows the results: where
+H<sub>2</sub>S forms, when it is produced, how siderite delays it, and
+how the chemistry can be calculated faster with a splay tree.</li>
+</ul>
+<div class="alert alert-block alert-success alert-text-normal"><b>Note</b>
+<p>New to 3D cases with geochemistry? The
+tutorial <a href="../spe10_seawater/spe10_seawater.html">Seawater
+injection in a channelized reservoir</a> explains the steps we only
+mention briefly here.</p>
+</div>
+<center>
+<hr class="figure">
+<p class="caption">Figure 1: Cells with more than 1 mmol/L H<sub>2</sub>S, without siderite
+(left) and with siderite (right).</p>
+<p><img src="./figures/h2s_3d.gif" alt="h2s_3d" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<center>
+<hr class="figure">
+<p class="caption">Figure 2: The reservoir and the wells, colored by horizontal permeability:
+the whole model (left) and without the top five layers (right). The
+vertical direction is exaggerated 15 times.</p>
+<p><img src="./figures/souring_setup.png" alt="setup" width="800" style="max-width: 100%;" align="bottom"></p>
+</center>
+<p>The layers are from the Tarbert formation. The permeability varies a
+lot, but more gradually than in a channelized reservoir, so the water
+reaches most of the reservoir.</p>
+<table class="dotable table-striped table-hover table-condensed">
+<thead>
+<tr class="header">
+<th>Property</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Grid</td>
+<td>SPE10 model 2, layers 1-10 (Tarbert): 60 x 220 x 10 cells, about 130
+000 active</td>
+</tr>
+<tr class="even">
+<td>Size</td>
+<td>366 m x 671 m x 6 m</td>
+</tr>
+<tr class="odd">
+<td>Permeability</td>
+<td>about 3 x 10<sup>-3</sup> to 2 x 10<sup>4</sup> mD</td>
+</tr>
+<tr class="even">
+<td>Flow</td>
+<td>single phase water at 60 °C</td>
+</tr>
+<tr class="odd">
+<td>Wells</td>
+<td>one injector in the center, one producer in each corner</td>
+</tr>
+<tr class="even">
+<td>Injection</td>
+<td>300 m<sup>3</sup>/day for 3000 days, about 3.3 pore volumes</td>
+</tr>
+<tr class="odd">
+<td>Chemistry</td>
+<td>9 species and 2 minerals</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>The waters have the following compositions, in mol/L:</p>
+<table class="dotable table-striped table-hover table-condensed">
+<thead>
+<tr class="header">
+<th>Species</th>
+<th>Formation water</th>
+<th>Seawater, day 0-400</th>
+<th>Mixed water, day 400-3000</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>NA</code> (Na<sup>+</sup>)</td>
+<td>0.45</td>
+<td>0.47</td>
+<td>0.46</td>
+</tr>
+<tr class="even">
+<td><code>CA</code> (Ca<sup>2+</sup>)</td>
+<td>0.02</td>
+<td>0.0103</td>
+<td>0.01515</td>
+</tr>
+<tr class="odd">
+<td><code>MG</code> (Mg<sup>2+</sup>)</td>
+<td>0.004</td>
+<td>0.053</td>
+<td>0.0285</td>
+</tr>
+<tr class="even">
+<td><code>CL</code> (Cl<sup>-</sup>)</td>
+<td>0.494</td>
+<td>0.5379</td>
+<td>0.51095</td>
+</tr>
+<tr class="odd">
+<td><code>SO4</code> (SO<sub>4</sub><sup>2-</sup>)</td>
+<td>0</td>
+<td>0.0282</td>
+<td>0.0141</td>
+</tr>
+<tr class="even">
+<td><code>HCO3</code> (HCO<sub>3</sub><sup>-</sup>)</td>
+<td>0.004</td>
+<td>0.0023</td>
+<td>0.00315</td>
+</tr>
+<tr class="odd">
+<td><code>ACT-</code> (acetate, CH<sub>3</sub>COO<sup>-</sup>)</td>
+<td>0</td>
+<td>0</td>
+<td>0.005</td>
+</tr>
+<tr class="even">
+<td><code>FD+2</code> (Fe<sup>2+</sup>)</td>
+<td>0</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>The mixed water is half seawater and half produced water. The
+produced water comes from another part of the field and has 10 mmol/L
+acetate. The compositions do not describe a specific field, but the two
+values that matter most for the souring are in line with the
+literature:</p>
+<ul>
+<li><strong>Acetate</strong>: up to 18 mmol/L has been measured in North
+Sea formation waters, and <a
+href="https://doi.org/10.3389/fmicb.2014.00480">Hubbard et al.
+(2014)</a> use 10 mmol/kg in a similar souring model.</li>
+<li><strong>Siderite</strong>: we use 0.01 % of the rock weight, the
+same in all cells. Sandstones often have more. <a
+href="https://doi.org/10.1016/j.marpetgeo.2021.104993">Lawan et al.
+(2021)</a> found nearly 1 % on average in one type of sandstone in the
+Brent Group, which the Tarbert formation is a part of. However, most of
+it is not in contact with the water. <a
+href="https://doi.org/10.3390/en17112681">Alkan et al. (2024)</a> assume
+that 1 % of it can react, and 1 % of 1 % is 0.01 %.</li>
+</ul>
+<p>The amount of siderite in the deck should therefore be seen as the
+siderite that can react, not all of it.</p>
+<h1 id="part-1-setting-up-and-running-the-case" class="anchor">Part 1: Setting up and running the case</h1>
+<h2 id="step-1-prepare-the-input-files" class="anchor">Step 1: Prepare the input files</h2>
+<p>The grid properties are taken from the SPE10 files in <a
+href="https://github.com/OPM/opm-data">opm-data</a>. The include file
+<code>GRID.INC</code> is written by the Python script <a
+href="./opm/prepare_case.py">prepare_case.py</a>:</p>
+<pre class="bash"><code>git clone https://github.com/OPM/opm-data.git
+python prepare_case.py opm-data/spe10model2</code></pre>
+<p><code>GRID.INC</code> is written next to the script, where the <a
+href="./opm/SPE10_SOURING.DATA">deck</a> and the <a
+href="./opm/souring.json">JSON file</a> with the souring reactions
+are.</p>
+<h2 id="step-2-add-the-souring-reactions" class="anchor">Step 2: Add the souring reactions</h2>
+<p>Geochemistry is activated with <code>GEOCHEM</code> in the
+<code>RUNSPEC</code> section:</p>
+<pre><code>RUNSPEC
+
+[...]
+
+GEOCHEM
+    souring.json 1e-7 1e-8 CHARGE    /</code></pre>
+<p>The first item is a JSON file with additional input to the
+geochemistry solver. The second and third items are the material balance
+and pH convergence tolerances. With <code>CHARGE</code>, the pH is
+calculated from charge balance.</p>
+<p>The geochemistry solver has both sulphate and sulphide in its
+database, but as two separate species that do not react with each other.
+This is fine in most cases, since the reaction does not happen without
+bacteria. For souring we have to add it. The bacteria use acetate to
+turn sulphate into sulphide:</p>
+<p>CH<sub>3</sub>COO<sup>-</sup> + SO<sub>4</sub><sup>2-</sup> →
+HS<sup>-</sup> + 2 HCO<sub>3</sub><sup>-</sup></p>
+<p>We do this in <a href="./opm/souring.json">souring.json</a>:</p>
+<pre class="json"><code>{
+    &quot;BASIS_SPECIES&quot;: [
+        &quot;FD+2 4 55.847 / HKF -21870 -22050 -25.3 -0.7867 -9.6969 9.5479 -2.378 14.786 -4.6437 1.4382 /&quot;,
+        &quot;ACT- 4 59.044 / HKF -88270 -116160 20.6 7.7525 8.6996 7.5825 -3.1385 26.3 -3.86 1.3182 /&quot;
+    ],
+    &quot;SECONDARY_SPECIES&quot;: [
+        &quot;HACT = ACT- + H+ / HKF -94760 -116100 42.7 11.6198 5.218 2.5088 -2.9946 42.076 -1.5417 -0.15 /&quot;,
+        &quot;HSm- = ACT- + SO4-2 - 2HCO3- / HKF 2860 -3850 16.3 5.0119 4.9799 3.4765 -2.9849 3.42 -6.27 1.441 /&quot;,
+        &quot;H2Sm = ACT- + SO4-2 - 2HCO3- + H+ / HKF -6673 -9001 30 6.5097 6.7724 5.9646 -3.059 32.3 4.73 -0.1 /&quot;
+    ],
+    &quot;MINERAL_PHASES&quot;: [
+        &quot;SIDD = FD+2 + HCO3- - H+ / HKF 29.378 -162414 -179173 25.1 11.63 26.8 0 885 /&quot;,
+        &quot;FESD = FD+2 + ACT- + SO4-2 - 2HCO3- - H+ / HKF 18.2 -24084 -24000 14.41 5.19 26.4 0 411 /&quot;
+    ]
+}</code></pre>
+<ul>
+<li><code>BASIS_SPECIES</code>: iron (<code>FD+2</code>) and acetate
+(<code>ACT-</code>). These are transported with the water, like the
+other species in the deck.</li>
+<li><code>SECONDARY_SPECIES</code>: species that are made from the basis
+species. <code>HSm-</code> is the reaction above, and <code>H2Sm</code>
+is the same with one more H<sup>+</sup>. <code>HACT</code> is acetic
+acid.</li>
+<li><code>MINERAL_PHASES</code>: siderite (<code>SIDD</code>) and iron
+sulphide (<code>FESD</code>). Iron sulphide is also written with acetate
+and sulphate, since these are what the sulphide is made from.</li>
+</ul>
+<p>The numbers after <code>HKF</code> are thermodynamic data, explained
+in <a href="../../geochemx/transport/html/transport-readable.html#input-file">this
+tutorial</a>. They are the standard values for these species and
+minerals. Only the way the reactions are written is new. The new names
+keep the species apart from iron, sulphide and siderite in the
+database.</p>
+<p>With these reactions, sulphate and acetate react until one of them is
+used up. If there is siderite, it removes the sulphide:</p>
+<p>FeCO<sub>3</sub> + HS<sup>-</sup> → FeS +
+HCO<sub>3</sub><sup>-</sup></p>
+<p>The species and minerals are then listed in the <code>PROPS</code>
+section. The secondary species are not included, since the solver finds
+them itself:</p>
+<pre><code>PROPS
+
+[...]
+
+SPECIES
+    NA CA MG CL SO4 HCO3 ACT- FD+2 H    /
+
+MINERAL
+    SIDD FESD    /</code></pre>
+<div class="alert alert-block alert-success alert-text-normal"><b>Note</b>
+<p>The output has the total concentration of each
+basis species, and H<sub>2</sub>S is not written as a species of its
+own. The acetate and sulphate that have turned into H<sub>2</sub>S are
+still counted in <code>ACT-</code> and <code>SO4</code>. Since they
+react until one of them is used up, the H<sub>2</sub>S concentration is
+the smaller of <code>ACT-</code> and <code>SO4</code>. In this tutorial,
+H<sub>2</sub>S means the sum of H<sub>2</sub>S and HS<sup>-</sup> in the
+water.</p>
+</div>
+<h2 id="step-3-set-the-initial-state" class="anchor">Step 3: Set the initial state</h2>
+<p>The reservoir is filled with formation water without sulphate and
+acetate, given with <code>SBLK&lt;name&gt;</code>. The minerals are
+given as weight fractions of the rock with
+<code>MBLK&lt;name&gt;</code>:</p>
+<pre><code>SOLUTION
+
+[...]
+
+MBLKSIDD
+    132000*0.0001    /
+MBLKFESD
+    132000*0.0    /</code></pre>
+<p>This corresponds to about 10 mmol siderite per liter of pore volume
+on average. One mole of siderite removes one mole of H<sub>2</sub>S.</p>
+<p>To run the case without siderite, remove <code>MBLKSIDD</code> and
+<code>MBLKFESD</code> here and the <code>MINERAL</code> keyword in the
+<code>PROPS</code> section.</p>
+<h2 id="step-4-inject-seawater-and-mixed-water" class="anchor">Step 4: Inject seawater and mixed water</h2>
+<p>The composition of the injected water is given with
+<code>WSPECIES</code>, and is changed after 400 days:</p>
+<pre><code>SCHEDULE
+
+[...]
+
+-- Seawater, mol/L
+WSPECIES
+    INJ SO4 0.0282    /
+    INJ ACT- 0.0    /
+    [...]
+/
+
+TSTEP
+    20*20.0    /
+
+-- Half seawater and half produced water, mol/L
+WSPECIES
+    INJ SO4 0.0141    /
+    INJ ACT- 0.005    /
+    [...]
+/
+
+TSTEP
+    130*20.0    /</code></pre>
+<p>There is more sulphate than acetate in the mixed water, so the
+acetate limits the souring. The injected water can give at most 5 mmol/L
+H<sub>2</sub>S, which is about 170 mg per liter of water.</p>
+<p>To follow the H<sub>2</sub>S in the producers, we need both
+<code>WTPCACT-</code> and <code>WTPCSO4</code> in the
+<code>SUMMARY</code> section.</p>
+<h2 id="step-5-run-the-simulation" class="anchor">Step 5: Run the simulation</h2>
+<p>The case is run in parallel, where <code>&lt;N&gt;</code> is the
+number of processes, for example 4 as in the runs shown in Part 2:</p>
+<pre class="bash"><code>mpirun -np &lt;N&gt; flow_onephase_geochemistry --enable-opm-rst-file=true SPE10_SOURING.DATA</code></pre>
+<div class="alert alert-block alert-success alert-text-normal"><b>Note</b>
+<p>The command assumes that the folder with
+<code>flow_onephase_geochemistry</code> is in your <code>PATH</code>.
+Otherwise, use the full path to the binary. Run it from the folder with
+the deck, since the path to <code>souring.json</code> is relative to
+where the simulation is started.</p>
+</div>
+<p>The species and minerals are only written to the restart file with
+<code>--enable-opm-rst-file=true</code>.</p>
+<h2 id="step-6-check-the-run" class="anchor">Step 6: Check the run</h2>
+<p>The summary at the end of the terminal output shows the time spent on
+the geochemistry. The lines are explained in the <a
+href="../spe10_seawater/spe10_seawater.html#transport-solvers">seawater
+tutorial</a>:</p>
+<pre><code>Geochemistry (part of pre/post step)
+Simulation time:              1052.54 s
+  Transport:                    20.84 s
+    Setup:                       4.15 s
+    Assembly:                    0.63 s
+    Linear solve:               16.07 s
+  Chemistry:                  1031.05 s
+Overall rank iterations:      1210 (avg 7.9, max 8 per time step)
+Max. reorder flow loops:         0 (avg 0.0 per solve)
+Reorder largest loop:            0 cells
+Overall GS iterations:           0 (avg 0.0, max 0 per solve)
+ISTL fallbacks:                  0</code></pre>
+<p>Two things are worth checking in a case like this:</p>
+<ul>
+<li><strong>Mass balance</strong>: what is injected minus what is
+produced should equal the change in the reservoir, in water and
+minerals. Here, chloride, sulphate and acetate balance to within 0.005 %
+of the injected amount.</li>
+<li><strong>Minerals</strong>: the amounts should not be negative. This
+is most likely to happen when a mineral is used up, as siderite is
+here.</li>
+</ul>
+<h1 id="part-2-results" class="anchor">Part 2: Results</h1>
+<h2 id="where-h2s-forms" class="anchor">Where H<sub>2</sub>S forms</h2>
+<center>
+<hr class="figure">
+<p class="caption">Figure 3: H<sub>2</sub>S without siderite (top), H<sub>2</sub>S with
+siderite (middle) and siderite left (bottom) after 800, 1600 and 3000
+days, seen from above. The values are the mean of the ten layers,
+weighted by pore volume.</p>
+<p><img src="./figures/h2s_siderite_maps.png" alt="h2s_siderite_maps" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<p>No H<sub>2</sub>S forms in the first 400 days, since there is no
+acetate. After that, it forms as soon as the mixed water enters the
+reservoir, and is carried with the water towards the producers.</p>
+<p>Without siderite, the H<sub>2</sub>S moves as fast as the water.
+After 1600 days, 84 % of the pore volume has more than 1 mmol/L. With
+siderite, it is only 49 %. The H<sub>2</sub>S can only move on when the
+siderite behind it is used up, so the area with H<sub>2</sub>S in the
+middle row matches the area without siderite in the bottom row.</p>
+<h2 id="when-h2s-reaches-the-producers" class="anchor">When H<sub>2</sub>S reaches the producers</h2>
+<center>
+<hr class="figure">
+<p class="caption">Figure 4: H<sub>2</sub>S in the produced water. The dotted line shows when
+the injection of acetate starts.</p>
+<p><img src="./figures/h2s_producers.png" alt="h2s_producers" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<p>The table shows when the H<sub>2</sub>S in the produced water passes
+1 mmol/L:</p>
+<table class="dotable table-striped table-hover table-condensed">
+<thead>
+<tr class="header">
+<th></th>
+<th>P1</th>
+<th>P2</th>
+<th>P3</th>
+<th>P4</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Without siderite</td>
+<td>day 796</td>
+<td>day 636</td>
+<td>day 840</td>
+<td>day 1238</td>
+</tr>
+<tr class="even">
+<td>With siderite</td>
+<td>day 1691</td>
+<td>day 1076</td>
+<td>day 1654</td>
+<td>day 2988</td>
+</tr>
+<tr class="odd">
+<td>Delay</td>
+<td>895 days</td>
+<td>440 days</td>
+<td>814 days</td>
+<td>1750 days</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>P2 is best connected to the injector. It produces half of the water
+and gets H<sub>2</sub>S first, while P4 only produces 9 % of the water
+and gets it last.</p>
+<p>Counted from day 400, when the acetate injection starts, it takes
+about three times as long with siderite in all four wells. This can be
+explained with a simple calculation: each liter of pore volume has about
+10 mmol siderite, and each liter of injected water brings 5 mmol
+H<sub>2</sub>S. It takes two liters of water to use up the siderite, and
+one more to fill the pore volume with water with H<sub>2</sub>S, so
+three in total.</p>
+<p>The siderite only delays the H<sub>2</sub>S. When it is used up along
+the path to a well, the concentration rises towards the same 5 mmol/L as
+without siderite. This is also why a small error in the amount of
+reactive siderite has a large effect on the time of arrival.</p>
+<h2 id="where-the-h2s-ends-up" class="anchor">Where the H<sub>2</sub>S ends up</h2>
+<p>In total, 3900 kmol of acetate is injected, and all of it turns into
+H<sub>2</sub>S. After 3000 days it is found here:</p>
+<table class="dotable table-striped table-hover table-condensed">
+<thead>
+<tr class="header">
+<th>kmol</th>
+<th>Without siderite</th>
+<th>With siderite</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Produced</td>
+<td>2690</td>
+<td>1390</td>
+</tr>
+<tr class="even">
+<td>In the water in the reservoir</td>
+<td>1210</td>
+<td>877</td>
+</tr>
+<tr class="odd">
+<td>Iron sulphide</td>
+<td>0</td>
+<td>1634</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>The siderite has removed 42 % of the H<sub>2</sub>S, and the amount
+that is produced is almost halved. About 60 % of the siderite is used
+up. The rest is mostly in parts of the reservoir where little of the
+injected water has been.</p>
+<h2 id="faster-chemistry-with-a-splay-tree" class="anchor">Faster chemistry with a splay tree</h2>
+<p>Almost all of the run time is spent on the chemistry, which is solved
+in every cell in every time step. Many of the cells have nearly the same
+water, and it is a waste of time to solve the same problem over and
+over. The geochemistry solver can therefore store its solutions in a
+<em>splay tree</em>, a search tree where the latest solutions are the
+fastest to find. When a cell has nearly the same water as one that has
+already been solved, the stored solution is used.</p>
+<p>The splay tree is switched on with the fifth item of
+<code>GEOCHEM</code>, the resolution:</p>
+<pre><code>GEOCHEM
+    souring.json 1e-7 1e-8 CHARGE 100    /</code></pre>
+<p>The resolution decides how similar two waters must be. With 100, the
+concentrations must be within about 2 % of each other, and with 1000
+within about 0.2 %. A lower number gives more reuse, but less accurate
+results. The default is 0, which means that the splay tree is not
+used.</p>
+<center>
+<hr class="figure">
+<p class="caption">Figure 5: Time spent on the geochemistry without splay tree (normal) and
+with a resolution of 1000 and 100.</p>
+<p><img src="./figures/splay_tree_timing.png" alt="splay_tree_timing" width="800" style="max-width: 100%;" align="bottom"></p>
+</center>
+<p>With a resolution of 100, 78 % of the chemistry solves are skipped,
+and the total run time goes from 18 to 7 minutes. With 1000, almost half
+of the solves are skipped, but the run is only 12 % faster. The number
+of skipped solves is shown in the summary at the end of the terminal
+output:</p>
+<pre><code>Splay tree lookups:        5517097 (78.1 % of chemistry solves skipped)</code></pre>
+<center>
+<hr class="figure">
+<p class="caption">Figure 6: Difference in produced H<sub>2</sub>S from the run without splay
+tree.</p>
+<p><img src="./figures/splay_tree_producers.png" alt="splay_tree_producers" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<table class="dotable table-striped table-hover table-condensed">
+<thead>
+<tr class="header">
+<th>Largest difference from the normal run</th>
+<th>Resolution 1000</th>
+<th>Resolution 100</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>H<sub>2</sub>S in the producers (mmol/L)</td>
+<td>0.0003</td>
+<td>0.003</td>
+</tr>
+<tr class="even">
+<td>H<sub>2</sub>S, 99 % of the cells (mmol/L)</td>
+<td>0.0003</td>
+<td>0.008</td>
+</tr>
+<tr class="odd">
+<td>H<sub>2</sub>S, all cells (mmol/L)</td>
+<td>0.04</td>
+<td>0.5</td>
+</tr>
+<tr class="even">
+<td>Siderite, all cells (% of initial)</td>
+<td>0.3</td>
+<td>1.6</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>The differences in the producers are far too small to matter. Single
+cells can have larger differences when the H<sub>2</sub>S front passes,
+since the concentration then rises from 0 to 5 mmol/L in a few time
+steps. A small shift in time gives a large difference, but it is gone a
+step or two later.</p>
+<p>How much faster it gets, and how accurate it is, depends on the case.
+Compare with a normal run, for example over a shorter period, before
+using the splay tree in a new case.</p>
+<h2 id="how-long-can-the-time-steps-be" class="anchor">How long can the time steps be?</h2>
+<p>The deck uses 20-day steps. To see how much the step length matters,
+the case with siderite was also run with 40- and 10-day steps:</p>
+<center>
+<hr class="figure">
+<p class="caption">Figure 7: H<sub>2</sub>S in the produced water with 40-, 20- and 10-day
+steps.</p>
+<p><img src="./figures/step_length.png" alt="step_length" width="1000" style="max-width: 100%;" align="bottom"></p>
+</center>
+<table class="dotable table-striped table-hover table-condensed">
+<thead>
+<tr class="header">
+<th></th>
+<th>40-day steps</th>
+<th>20-day steps</th>
+<th>10-day steps</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>H<sub>2</sub>S above 0.1 mmol/L in P1</td>
+<td>day 1119</td>
+<td>day 1280</td>
+<td>day 1376</td>
+</tr>
+<tr class="even">
+<td>H<sub>2</sub>S above 0.1 mmol/L in P2</td>
+<td>day 674</td>
+<td>day 800</td>
+<td>day 866</td>
+</tr>
+<tr class="odd">
+<td>H<sub>2</sub>S above 0.1 mmol/L in P3</td>
+<td>day 1233</td>
+<td>day 1311</td>
+<td>day 1355</td>
+</tr>
+<tr class="even">
+<td>H<sub>2</sub>S above 0.1 mmol/L in P4</td>
+<td>day 2261</td>
+<td>day 2412</td>
+<td>day 2476</td>
+</tr>
+<tr class="odd">
+<td>H<sub>2</sub>S above 1 mmol/L in P1</td>
+<td>day 1727</td>
+<td>day 1691</td>
+<td>day 1659</td>
+</tr>
+<tr class="even">
+<td>H<sub>2</sub>S above 1 mmol/L in P2</td>
+<td>day 1090</td>
+<td>day 1076</td>
+<td>day 1069</td>
+</tr>
+<tr class="odd">
+<td>H<sub>2</sub>S above 1 mmol/L in P3</td>
+<td>day 1667</td>
+<td>day 1654</td>
+<td>day 1647</td>
+</tr>
+<tr class="even">
+<td>H<sub>2</sub>S above 1 mmol/L in P4</td>
+<td>day 2965</td>
+<td>day 2988</td>
+<td>day 2996</td>
+</tr>
+<tr class="odd">
+<td>H<sub>2</sub>S produced (kmol)</td>
+<td>1398</td>
+<td>1390</td>
+<td>1386</td>
+</tr>
+<tr class="even">
+<td>Run time</td>
+<td>9 min</td>
+<td>18 min</td>
+<td>35 min</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>The total amount of H<sub>2</sub>S is almost the same in all three
+runs. The time it passes 1 mmol/L is also similar, within about two
+months of the run with 10-day steps. This is little compared to the
+delay from the siderite, which is more than a year in all wells.</p>
+<p>The first traces are more sensitive. Longer steps smear out the
+front, so a little H<sub>2</sub>S gets ahead of it and arrives too
+early. Compared to 10-day steps, it passes 0.1 mmol/L 1-3 months earlier
+with 20-day steps, and 4-8 months earlier with 40-day steps. Even 10-day
+steps may not be short enough for an exact value, since the time still
+changes when the steps get shorter.</p>
+<p>The run time is almost proportional to the number of steps, so the
+choice depends on what the results are used for:</p>
+<ul>
+<li><strong>40-day steps</strong> are fine for a quick look at the main
+results.</li>
+<li><strong>20-day steps</strong> are a good balance in this case.</li>
+<li><strong>10-day steps</strong> or shorter should be used if the first
+traces are important, for example if the limit for H<sub>2</sub>S is
+very low.</li>
+</ul>
+<p>With 20-day steps, the error from the step length is more than 20
+times larger in the producers than the error from a splay tree with a
+resolution of 100. Spending the saved time on shorter steps should
+therefore give more accurate results than solving everything.</p>
+<h2 id="what-is-not-included" class="anchor">What is not included</h2>
+<p>Souring in a real reservoir is more complicated than in this model.
+Keep the following in mind when the results are used:</p>
+<ul>
+<li><strong>The bacteria are not modeled.</strong> All the acetate turns
+into H<sub>2</sub>S at once, as long as there is sulphate. In reality,
+the bacteria need time to grow, only live at certain temperatures, and
+may not use all of it. This assumption alone gives the worst case for
+how much and how early H<sub>2</sub>S forms.</li>
+<li><strong>The reaction with siderite is also instant.</strong> If it
+is slow compared to the flow, some H<sub>2</sub>S gets past the siderite
+and arrives earlier.</li>
+<li><strong>The formation water has no acetate.</strong> Real formation
+water often has, and H<sub>2</sub>S will then also form where it mixes
+with the seawater, before any produced water is injected.</li>
+<li><strong>There is only water.</strong> In an oil reservoir, some of
+the H<sub>2</sub>S goes into the oil and gas, which changes when and
+where it is produced.</li>
+<li><strong>The minerals do not change the porosity or
+permeability.</strong> The amounts are very small here.</li>
+</ul>
+<h1 id="try-it-yourself" class="anchor">Try it yourself</h1>
+<ul>
+<li>Switch on the splay tree with a resolution of 100, and see how much
+faster the case runs on your computer.</li>
+<li>Double the siderite, <code>MBLKSIDD</code>, to 0.0002. How long does
+it take before H<sub>2</sub>S reaches P2? Use the simple calculation
+above to guess first.</li>
+<li>Remove the sulphate from the injected water, as some fields do to
+avoid souring. Set <code>SO4</code> to 0.001 mol/L in both
+<code>WSPECIES</code> keywords, and increase <code>CL</code> by 0.0544
+mol/L in the seawater and 0.0262 mol/L in the mixed water to keep the
+charge balance. What limits the H<sub>2</sub>S now?</li>
+</ul>
+<h1 id="references" class="anchor">References</h1>
+<ul>
+<li>Alkan, H., Kögler, F., Namazova, G., Hatscher, S., Jelinek, W. and
+Amro, M. (2024). Assessment of the Biogenic Souring in Oil Reservoirs
+under Secondary and Tertiary Oil Recovery. <em>Energies</em>, 17(11),
+2681.</li>
+<li>Christie, M. A. and Blunt, M. J. (2001). Tenth SPE Comparative
+Solution Project: A Comparison of Upscaling Techniques. <em>SPE
+Reservoir Evaluation &amp; Engineering</em>, 4(4), 308-317.</li>
+<li>Hubbard, C. G., et al. (2014). Isotopic insights into microbial
+sulfur cycling in oil reservoirs. <em>Frontiers in Microbiology</em>, 5,
+480. The North Sea values are from Warren and Smalley (1994), North Sea
+Formation Waters Atlas.</li>
+<li>Lawan, A. Y., Worden, R. H., Utley, J. E. P. and Crowley, S. F.
+(2021). Sedimentological and diagenetic controls on the reservoir
+quality of marginal marine sandstones buried to moderate depths and
+temperatures: Brent Province, UK North Sea. <em>Marine and Petroleum
+Geology</em>, 128, 104993.</li>
+</ul>
+
+<!-- navigation buttons at the bottom of the page -->
+<ul class="pager">
+</ul>
+<!-- ------------------- end of main content --------------- -->
+</div>  <!-- end container -->
+<!-- include javascript, jQuery *first* -->
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/1.10.2/jquery.min.js"></script>
+<script src="https://netdna.bootstrapcdn.com/bootstrap/3.0.0/js/bootstrap.min.js"></script>
+<!-- Bootstrap footer
+<footer>
+<a href="https://..."><img width="250" align=right src="https://..."></a>
+</footer>
+-->
+</body>
+</html>
+

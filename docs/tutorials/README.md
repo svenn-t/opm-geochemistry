@@ -39,3 +39,4 @@ The following tutorials use the coupled OPM Flow-geochemistry simulator on 3D fi
 and a presentation of the results:
 
 - [Seawater injection in a channelized reservoir](./opm_flow/spe10_seawater/spe10_seawater.md)
+- [Reservoir souring during water injection](./opm_flow/spe10_souring/spe10_souring.md)
